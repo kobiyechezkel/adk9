@@ -1,0 +1,27 @@
+# החלטות פתוחות וחומרים — אלפא דוג
+
+Open decisions and materials. Each row: who approves it and which sprint is blocked by it. Update the status when it is decided and record the answer.
+
+> 2026-11-26: Sprint 2 structure is built with placeholders. Its visuals and copy wait on #2, #3, #6 and #7.
+
+| # | Decision / material | Approver | Needed by | Status |
+|---|---|---|---|---|
+| 1 | Package: **full launch** (4 courses, up to 60 lessons, quizzes, subscriptions) | Orel | S1 | ✅ Decided 2026-11-26 |
+| 2 | Logo + approved images | Kobi | S2 | Open |
+| 3 | Business details (legal name, business number, phone, email, address) | Kobi | S2 (footer/contact), S7 (documents) | Open |
+| 4 | Course prices (ILS) per course | Kobi | S4 | Open |
+| 5 | Sample lesson (video + text + files) | Kobi | S4 | Open |
+| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | Open |
+| 7 | Approved student stories (text, photo, consent to publish) | Kobi | S2 / S4 | Open |
+| 8 | Hosted Supabase project (owned by Kobi's account) + keys | Orel | S3 | Open, deferred to S3 |
+| 9 | Lead retention period | Kobi | S5 | Open |
+| 10 | WhatsApp delivery: automatic (provider) vs manual (prefilled link) + target number | Kobi + Orel | S5 | Open |
+| 11 | Free trial: 5 picks per account or per course? Are picks permanent? | Kobi | S6 | Open |
+| 12 | Israeli payment provider + test terminal | Kobi + Orel | S7 | Open |
+| 13 | Transaction document type (receipt / tax invoice) and provider | Kobi | S7 | Open |
+| 14 | Access duration for a course + WhatsApp group | Kobi | S7 | Open |
+| 15 | Policy texts: privacy, terms, refunds | Kobi | S7 (pages exist from S2) | Open |
+| 16 | Content for the 4 courses (puppy, advanced, basic tricks, advanced tricks), up to 60 lessons | Kobi | S8 | Open |
+| 17 | Quiz questions/answers + feedback policy (when the answer key is shown) | Kobi | S8 | Open |
+| 18 | Subscription rules: course-switch timing, plan change, cancellation, refunds, renewal failure | Kobi | S9 | Open |
+| 19 | Domain + service accounts in Kobi's name | Kobi | S10 | Open |

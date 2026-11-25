@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { Heebo } from "next/font/google";
+import "./globals.css";
+
+const heebo = Heebo({
+  variable: "--font-heebo",
+  subsets: ["hebrew", "latin"],
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "אלפא דוג",
+    template: "%s | אלפא דוג",
+  },
+  description: "קורסי אילוף כלבים אונליין עם קובי",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="he" dir="rtl" className={`${heebo.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-brand-contrast"
+        >
+          דילוג לתוכן הראשי
+        </a>
+        {children}
+      </body>
+    </html>
+  );
+}
