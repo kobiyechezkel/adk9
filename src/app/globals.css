@@ -2,10 +2,10 @@
 
 /*
  * Alpha Dog design tokens: "neighbourhood notice board" direction
- * (.impeccable/surfaces/src-app-public-page-tsx.md). A deep bordeaux wall carries
- * white printed sheets in two inks. Bordeaux fill is reserved for actions.
- * Logo red is sampled from Kobi's Instagram and is provisional until the vector
- * logo arrives (docs/decisions.md #2).
+ * (.impeccable/surfaces/src-app-public-page-tsx.md). A deep wall carries
+ * white printed sheets in two inks. The brand fill (logo red #96010B) is reserved
+ * for actions. The logo arrived as a JPEG; the vector is still pending
+ * (docs/decisions.md #2).
  */
 @theme {
   --font-sans: var(--font-assistant), Arial, Helvetica, sans-serif;
@@ -19,15 +19,15 @@
   --color-line: #d9cfd2; /* perforation and rules, never text */
   --color-tape: #ece3e6; /* the strip of tape on each sheet, used at 80% */
 
-  /* Bordeaux */
-  --color-brand: #6e1226; /* actions + key word, 11.8:1 vs paper */
-  --color-brand-hover: #561020;
+  /* Logo red (Kobi's logo, chosen by Orel 2026-11-28) */
+  --color-brand: #96010b; /* actions, key word, logo badge, stamp: 9.1:1 vs paper, 8.1:1 vs paper shade */
+  --color-brand-hover: #7a0109; /* 11.4:1 vs paper */
   --color-brand-contrast: #ffffff;
-  --color-logo: #96010b; /* logo + stamp only (provisional) */
+  --color-logo: var(--color-brand);
 
   /* The wall */
-  --color-wall: #3a0a14; /* 17:1 with white */
-  --color-wall-ink: #ebc9cf; /* secondary text on the wall, 11.2:1 */
+  --color-wall: #3d0a0e; /* 16.8:1 with white */
+  --color-wall-ink: #ebc9cf; /* secondary text on the wall, 11.0:1 */
 
   --color-focus: #1c1215;
 

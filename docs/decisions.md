@@ -8,11 +8,11 @@ Open decisions and materials. Each row: who approves it and which sprint is bloc
 | # | Decision / material | Approver | Needed by | Status |
 |---|---|---|---|---|
 | 1 | Package: **full launch** (4 courses, up to 60 lessons, quizzes, subscriptions) | Orel | S1 | ✅ Decided 2026-11-26 |
-| 2 | Logo + approved images | Kobi | S2 | Open: vector logo (logo red #96010B is sampled, provisional); hero photo of Kobi crouching with a dog at eye level, landscape 3:2 + portrait crop |
+| 2 | Logo + approved images | Kobi | S2 | Partly done 2026-11-28: logo arrived as a JPEG (`public/alpha-dog/alpha-dog-logo-paw.jpeg`), photos are in `public/alpha-dog/`. Still open: vector logo; hero photo of Kobi crouching with a dog at eye level, landscape 3:2 + portrait crop |
 | 3 | Business details (legal name, business number, phone, email, address) | Kobi | S2 (footer/contact), S7 (documents) | Open |
 | 4 | Course prices (ILS) per course | Kobi | S4 | Open |
 | 5 | Sample lesson (video + text + files) | Kobi | S4 | Open |
-| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | ✅ Orel 2026-11-26: "neighbourhood notice board", bordeaux #6E1226, Karantina + Assistant ([DESIGN.md](../DESIGN.md)). Kobi still to see it. |
+| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | ✅ Orel 2026-11-26: "neighbourhood notice board", colour changed to logo red #96010B per Orel on 2026-11-28 (was bordeaux #6E1226), Karantina + Assistant ([DESIGN.md](../DESIGN.md)). Kobi still to see it. |
 | 7 | Approved student stories (text, photo, consent to publish) | Kobi | S2 / S4 | Open |
 | 8 | Hosted Supabase project (owned by Kobi's account) + keys | Orel | S3 | Open, deferred to S3 |
 | 9 | Lead retention period | Kobi | S5 | Open |

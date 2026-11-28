@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Sheet, Stamp, TabFringe, TearTab } from "@/components/notice";
 import { HERO_TABS_ID } from "@/components/sticky-doors";
-import { ImagePlaceholder } from "@/components/ui/image-placeholder";
+import Image from "next/image";
 import { Container } from "@/components/ui/layout";
 import { approvedStories, homeContent as c, homeCourses, type CourseNotice } from "@/content/home";
 
@@ -60,7 +60,17 @@ export default function Home() {
         <Container className="grid items-start gap-x-10 gap-y-12 pt-5 pb-16 sm:pt-8 lg:grid-cols-12 lg:pt-10 lg:pb-20">
           <Sheet className="px-4 pt-4 sm:px-6 sm:pt-6 lg:col-span-7 lg:px-8 lg:pt-8">
             <div className="relative">
-              <ImagePlaceholder label={c.hero.imageLabel} ratio="aspect-[2/1] lg:aspect-[3/1]" />
+              <div className="relative aspect-[2/1] w-full overflow-hidden bg-surface lg:aspect-[3/1]">
+                <Image
+                  src={c.hero.imageSrc}
+                  alt={c.hero.imageAlt}
+                  fill
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width:1024px) 640px, 100vw"
+                  className="object-cover [object-position:50%_35%]"
+                />
+              </div>
               <Stamp lines={c.hero.stamp} className="absolute -bottom-7 end-2 bg-background sm:end-4 lg:top-4 lg:bottom-auto" />
             </div>
             <h1 id="hero-title" className={`${display} mt-5 pe-24 text-[clamp(3.25rem,1.4rem+5vw,6rem)] sm:pe-28 lg:pe-0`}>
@@ -106,7 +116,15 @@ export default function Home() {
       {/* A letter from Kobi. */}
       <section aria-labelledby="about-title" className="py-20 sm:py-28">
         <Container className="grid items-center gap-10 lg:grid-cols-12">
-          <ImagePlaceholder label={c.about.imageLabel} ratio="aspect-[4/5]" className="max-w-[15rem] sm:max-w-sm lg:col-span-4" />
+          <div className="relative aspect-[4/5] w-full max-w-[15rem] overflow-hidden bg-surface sm:max-w-sm lg:col-span-4">
+            <Image
+              src={c.about.imageSrc}
+              alt={c.about.imageAlt}
+              fill
+              sizes="(min-width:640px) 384px, 240px"
+              className="object-cover"
+            />
+          </div>
           <div className="lg:col-span-7 lg:col-start-6">
             <h2 id="about-title" className={sectionHeading}>
               {c.about.title}
@@ -140,7 +158,8 @@ export default function Home() {
               <Sheet as="li" key={kind} tilt={tilt} className="flex flex-col px-6 pt-8 sm:px-8">
                 <h3 className={`${display} text-door`}>{door.title}</h3>
                 <p className="mt-3 mb-8 max-w-[48ch] text-lg leading-relaxed text-muted">{door.body}</p>
-                <div data-tab-fringe="" className="perforation mt-auto flex pt-3">
+                {/* A single door, not a pair: it must not retract the sticky bar, or mobile would show one action without the other. */}
+                <div className="perforation mt-auto flex pt-3">
                   <TearTab kind={kind} />
                 </div>
               </Sheet>

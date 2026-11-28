@@ -24,7 +24,8 @@ export const homeContent = {
     subtitle:
       "אני קובי, מאלף כלבים כבר 7 שנים. אפשר ללמוד את השיטה שלי בקורס אונליין, בקצב שלך, או לבקש ממני בדיקת התאמה אישית לאילוף.",
     signoff: "קובי, אלפא דוג",
-    imageLabel: "כאן יופיע צילום של קובי כורע עם כלב, בגובה העיניים",
+    imageSrc: "/alpha-dog/kobi-crouching-with-malinois-graffiti-wall.jpeg",
+    imageAlt: "קובי כורע ליד כלב רועה בלגי מול קיר גרפיטי צבעוני, ומחייך אליו",
     stamp: ["7", "שנות אילוף"] as [string, string],
   },
   freeNote: {
@@ -41,7 +42,8 @@ export const homeContent = {
     ],
     signoff: "קובי",
     linkLabel: "על השיטה שלי",
-    imageLabel: "כאן יופיע צילום של קובי",
+    imageSrc: "/alpha-dog/kobi-hugging-dog-park-selfie.jpeg",
+    imageAlt: "קובי מחבק את הכלב שלו בפארק ומביט למצלמה",
   },
   doors: {
     title: "שתי דרכים לעבוד איתי",
