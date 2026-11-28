@@ -60,7 +60,10 @@ export default function Home() {
         <Container className="grid items-start gap-x-10 gap-y-12 pt-5 pb-16 sm:pt-8 lg:grid-cols-12 lg:pt-10 lg:pb-20">
           <Sheet className="px-4 pt-4 sm:px-6 sm:pt-6 lg:col-span-7 lg:px-8 lg:pt-8">
             <div className="relative">
-              <div className="relative aspect-[2/1] w-full overflow-hidden bg-surface lg:aspect-[3/1]">
+              {/* Portrait source (3:4). 5:3, then 3:2 at lg, positioned at 22%: Kobi's hair and
+                  the dog's ear tips stay in at the top, and the dog's face sits clear of the stamp
+                  (a shallower 2:1 frame drops the face into the stamp's corner). */}
+              <div className="relative aspect-[5/3] w-full overflow-hidden bg-surface lg:aspect-[3/2]">
                 <Image
                   src={c.hero.imageSrc}
                   alt={c.hero.imageAlt}
@@ -68,12 +71,18 @@ export default function Home() {
                   loading="eager"
                   fetchPriority="high"
                   sizes="(min-width:1024px) 640px, 100vw"
-                  className="object-cover [object-position:50%_35%]"
+                  className="object-cover [object-position:50%_22%]"
                 />
               </div>
-              <Stamp lines={c.hero.stamp} className="absolute -bottom-7 end-2 bg-background sm:end-4 lg:top-4 lg:bottom-auto" />
+              {/* Bottom end corner at every size: over the dog's collar, never a face. */}
+              <Stamp lines={c.hero.stamp} className="absolute -bottom-7 end-2 bg-background sm:end-4" />
             </div>
-            <h1 id="hero-title" className={`${display} mt-5 pe-24 text-[clamp(3.25rem,1.4rem+5vw,6rem)] sm:pe-28 lg:pe-0`}>
+            {/* Below lg the stamp sits beside the first line (end padding); from lg the headline
+                starts below the stamp instead, so it keeps its full width. */}
+            <h1
+              id="hero-title"
+              className={`${display} mt-5 pe-24 text-[clamp(3.25rem,1.4rem+5vw,6rem)] sm:pe-28 lg:mt-9 lg:pe-0`}
+            >
               {c.hero.titleStart} <span className="text-brand">{c.hero.titleKey}</span>.
             </h1>
             <p className="mt-3 max-w-[58ch] text-[1.0625rem] leading-relaxed text-muted lg:text-xl">
