@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 
-/** Text wordmark until the approved logo arrives (docs/decisions.md #2). */
+/** Display wordmark on the wall until the approved vector logo arrives (docs/decisions.md #2). */
 export function Logo() {
   return (
-    <Link href="/" className="text-xl font-extrabold tracking-tight text-brand" aria-label={`${siteConfig.name}, לדף הבית`}>
+    <Link
+      href="/"
+      className="font-display text-[2rem] leading-none text-white"
+      aria-label={`${siteConfig.name}, לדף הבית`}
+    >
       {siteConfig.name}
     </Link>
   );

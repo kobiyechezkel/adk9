@@ -11,7 +11,10 @@ type Props = {
   cta: ReactNode;
 };
 
-const linkClass = "rounded-md px-3 py-2 font-medium hover:bg-surface";
+/** Links set on the paper panels (dropdowns, drawer). */
+const linkClass = "rounded-sm px-3 py-2 font-semibold hover:bg-surface";
+/** Top-level links set straight on the wall. */
+const wallLinkClass = "rounded-sm px-3 py-2 font-semibold text-white hover:bg-white/10";
 
 export function NavMenu({ items, authLinks, cta }: Props) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -53,14 +56,14 @@ export function NavMenu({ items, authLinks, cta }: Props) {
   };
 
   return (
-    <div ref={rootRef} className="flex flex-1 items-center justify-end gap-2 lg:justify-between">
+    <div ref={rootRef} className="flex flex-1 items-center justify-end gap-2 self-stretch lg:justify-between">
       {/* Desktop */}
       <nav aria-label="ניווט ראשי" className="hidden lg:block">
         <ul className="flex items-center gap-1">
           {items.map((item) =>
             item.kind === "link" ? (
               <li key={item.href}>
-                <Link href={item.href} className={linkClass} onClick={closeAll}>
+                <Link href={item.href} className={wallLinkClass} onClick={closeAll}>
                   {item.label}
                 </Link>
               </li>
@@ -74,7 +77,7 @@ export function NavMenu({ items, authLinks, cta }: Props) {
                   aria-expanded={openGroup === item.id}
                   aria-controls={`nav-${item.id}-menu`}
                   onClick={() => setOpenGroup((cur) => (cur === item.id ? null : item.id))}
-                  className={`${linkClass} inline-flex items-center gap-1`}
+                  className={`${wallLinkClass} inline-flex items-center gap-1`}
                 >
                   {item.label}
                   <Chevron open={openGroup === item.id} />
@@ -82,7 +85,7 @@ export function NavMenu({ items, authLinks, cta }: Props) {
                 <ul
                   id={`nav-${item.id}-menu`}
                   hidden={openGroup !== item.id}
-                  className="absolute start-0 top-full z-20 mt-1 min-w-48 rounded-card border border-line bg-background p-2 shadow-lg"
+                  className="absolute start-0 top-full z-20 mt-1 min-w-48 rounded-sheet bg-background p-2 text-foreground shadow-sheet [--focus-ring:var(--color-focus)]"
                 >
                   {item.links.map((link) => (
                     <li key={link.href}>
@@ -98,11 +101,11 @@ export function NavMenu({ items, authLinks, cta }: Props) {
         </ul>
       </nav>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 self-stretch">
         <ul className="hidden items-center gap-1 lg:flex">
           {authLinks.map((link) => (
             <li key={link.href}>
-              <Link href={link.href} className={linkClass}>
+              <Link href={link.href} className={wallLinkClass}>
                 {link.label}
               </Link>
             </li>
@@ -116,7 +119,7 @@ export function NavMenu({ items, authLinks, cta }: Props) {
           aria-controls="nav-drawer"
           aria-label={drawerOpen ? "סגירת תפריט" : "פתיחת תפריט"}
           onClick={() => setDrawerOpen((open) => !open)}
-          className="inline-flex size-11 items-center justify-center rounded-md hover:bg-surface lg:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-sm text-white hover:bg-white/10 lg:hidden"
         >
           <MenuIcon open={drawerOpen} />
         </button>
@@ -127,7 +130,7 @@ export function NavMenu({ items, authLinks, cta }: Props) {
         id="nav-drawer"
         aria-label="ניווט ראשי"
         hidden={!drawerOpen}
-        className="absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-background shadow-lg lg:hidden"
+        className="absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-background text-foreground shadow-sheet [--focus-ring:var(--color-focus)] lg:hidden"
       >
         <ul className="mx-auto flex max-w-site flex-col gap-1 px-4 py-4">
           {items.map((item) =>

@@ -19,11 +19,6 @@ Workflow from the plan:
 pnpm only (Windows, PowerShell). Lives at `C:\dev\adk9`, outside OneDrive, to avoid file-lock problems.
 
 ```bash
-pnpm dev                 # http://localhost:3000
-pnpm build
-pnpm lint
-pnpm typecheck           # tsc --noEmit
-pnpm test                # Vitest, src/**/*.test.{ts,tsx}
 pnpm test src/lib/env.test.ts            # single unit test file
 pnpm test:e2e            # Playwright: builds, serves on :3100, runs projects mobile-360 / mobile-390 / desktop
 pnpm test:e2e e2e/smoke.spec.ts --project=mobile-360   # single e2e file + viewport

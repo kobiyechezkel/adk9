@@ -1,37 +1,108 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. PLACEHOLDER values: neutral palette with AA contrast until the
- * approved design arrives (docs/decisions.md #6). Swap the values here only;
- * components use the token names (bg-brand, text-muted, border-line, ...).
+ * Alpha Dog design tokens: "neighbourhood notice board" direction
+ * (.impeccable/surfaces/src-app-public-page-tsx.md). A deep bordeaux wall carries
+ * white printed sheets in two inks. Bordeaux fill is reserved for actions.
+ * Logo red is sampled from Kobi's Instagram and is provisional until the vector
+ * logo arrives (docs/decisions.md #2).
  */
 @theme {
-  --font-sans: var(--font-heebo), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-assistant), Arial, Helvetica, sans-serif;
+  --font-display: var(--font-karantina), var(--font-assistant), sans-serif;
 
-  --color-background: #ffffff;
-  --color-foreground: #1c1917;
-  --color-surface: #f5f5f4;
-  --color-muted: #57534e; /* 7.0:1 on white */
-  --color-line: #d6d3d1;
+  /* Paper and ink */
+  --color-background: #ffffff; /* paper */
+  --color-foreground: #1c1215; /* ink, 18.6:1 on paper */
+  --color-surface: #f6f1f2; /* paper shade, rose-tinted */
+  --color-muted: #5e5458; /* secondary ink, 7.3:1 on paper */
+  --color-line: #d9cfd2; /* perforation and rules, never text */
+  --color-tape: #ece3e6; /* the strip of tape on each sheet, used at 80% */
 
-  --color-brand: #1e3a5f; /* 11.4:1 on white */
-  --color-brand-hover: #16304f;
+  /* Bordeaux */
+  --color-brand: #6e1226; /* actions + key word, 11.8:1 vs paper */
+  --color-brand-hover: #561020;
   --color-brand-contrast: #ffffff;
-  --color-focus: #2563eb;
+  --color-logo: #96010b; /* logo + stamp only (provisional) */
 
-  --radius-card: 1rem;
-  --container-site: 72rem;
+  /* The wall */
+  --color-wall: #3a0a14; /* 17:1 with white */
+  --color-wall-ink: #ebc9cf; /* secondary text on the wall, 11.2:1 */
+
+  --color-focus: #1c1215;
+
+  --radius-card: 0.25rem;
+  --radius-sheet: 2px;
+  --container-site: 75rem;
+
+  --shadow-sheet: 0 1px 2px rgb(20 2 6 / 0.35), 0 14px 28px -10px rgb(20 2 6 / 0.55);
 }
 
 body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
+  caret-color: var(--color-brand);
+  scrollbar-color: var(--color-brand) var(--color-surface);
 }
 
+::selection {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.08em;
+}
+
+/* Focus: ink ring on paper; regions on the wall switch it to white. */
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 3px solid var(--focus-ring, var(--color-focus));
   outline-offset: 2px;
+}
+
+.on-wall {
+  --focus-ring: #ffffff;
+  background: var(--color-wall);
+  color: #fff;
+}
+
+/* Perforation above a tab fringe: a dashed rule drawn as a gradient so the dash
+   rhythm stays even at every width. */
+.perforation {
+  background-image: linear-gradient(to left, var(--color-line) 55%, transparent 0);
+  background-size: 10px 2px;
+  background-repeat: repeat-x;
+  background-position: top;
+}
+
+/* Tear-off tab: hangs from the perforation; it tilts from its top corner on
+   hover and peels on press. */
+.tear-tab {
+  transform-origin: top right;
+  transition:
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease-out,
+    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tear-tab:nth-child(even) {
+  transform-origin: top left;
+}
+@media (hover: hover) {
+  .tear-tab:hover {
+    transform: rotate(-1.2deg) translateY(1px);
+  }
+  .tear-tab:nth-child(even):hover {
+    transform: rotate(1.2deg) translateY(1px);
+  }
+}
+.tear-tab:active {
+  transform: rotate(-4deg) translateY(4px);
+  box-shadow: 0 10px 18px -8px rgb(20 2 6 / 0.55);
+}
+.tear-tab:nth-child(even):active {
+  transform: rotate(4deg) translateY(4px);
 }
 
 html {
@@ -42,5 +113,11 @@ html {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .tear-tab,
+  .tear-tab:hover,
+  .tear-tab:active {
+    transition: none;
+    transform: none;
   }
 }

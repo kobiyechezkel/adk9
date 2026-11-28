@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T00:00:00Z",
+  "title": "Design System: אלפא דוג (Alpha Dog)",
+  "extensions": {
+    "colorMeta": {
+      "bordeaux": { "role": "primary", "displayName": "Bordeaux Ink", "canonical": "#6e1226", "tonalRamp": ["#2a0710", "#45091a", "#6e1226", "#8f2a40", "#b0566a", "#cc8a98", "#e4bfc7", "#f6e9ec"] },
+      "bordeaux-deep": { "role": "primary", "displayName": "Pressed Bordeaux", "canonical": "#561020", "tonalRamp": ["#22060c", "#3a0a16", "#561020", "#7a2639", "#a05265", "#c48795", "#e0bdc5", "#f5e8eb"] },
+      "logo-red": { "role": "secondary", "displayName": "Logo Red (provisional, decision #2)", "canonical": "#96010b", "tonalRamp": ["#330004", "#5c0107", "#96010b", "#b8262f", "#d25a61", "#e48f94", "#f1c3c6", "#fbeced"] },
+      "wall": { "role": "neutral", "displayName": "Notice-Board Wall", "canonical": "#3a0a14", "tonalRamp": ["#1a0409", "#2a070f", "#3a0a14", "#4a0e1a", "#6b2a38", "#9a6370", "#c9a2ab", "#efe2e5"] },
+      "wall-ink": { "role": "neutral", "displayName": "Wall Pink", "canonical": "#ebc9cf" },
+      "paper": { "role": "neutral", "displayName": "Printed Paper", "canonical": "#ffffff" },
+      "ink": { "role": "neutral", "displayName": "Press Ink", "canonical": "#1c1215", "tonalRamp": ["#1c1215", "#2e2226", "#433639", "#5e5458", "#7d7377", "#a2999c", "#cbc4c6", "#f1eeef"] },
+      "ink-muted": { "role": "neutral", "displayName": "Faded Ink", "canonical": "#5e5458" },
+      "paper-shade": { "role": "neutral", "displayName": "Rose Paper Shade", "canonical": "#f6f1f2" },
+      "perforation-line": { "role": "neutral", "displayName": "Perforation Grey", "canonical": "#d9cfd2" },
+      "tape": { "role": "neutral", "displayName": "Tape (80% opacity)", "canonical": "rgb(236 227 230 / 0.8)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headline only; one key word in bordeaux." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings." },
+      "title": { "displayName": "Title", "purpose": "Course names and notice titles (2.75rem to 3.5rem at board scale)." },
+      "body": { "displayName": "Body", "purpose": "All reading text, 46 to 62ch measure." },
+      "label": { "displayName": "Label", "purpose": "Tear-off tab labels; header tabs at 0.9375rem." }
+    },
+    "shadows": [
+      { "name": "pinned-sheet", "value": "0 1px 2px rgb(20 2 6 / 0.35), 0 14px 28px -10px rgb(20 2 6 / 0.55)", "purpose": "Every sheet, dropdown panel and the mobile drawer." },
+      { "name": "peeled-tab", "value": "0 10px 18px -8px rgb(20 2 6 / 0.55)", "purpose": "A tear-off tab while pressed." },
+      { "name": "tape-contact", "value": "0 1px 2px rgb(20 2 6 / 0.2)", "purpose": "The tape strip." },
+      { "name": "bottom-bar", "value": "0 -8px 24px -12px rgb(20 2 6 / 0.6)", "purpose": "Sticky mobile bottom bar." }
+    ],
+    "motion": [
+      { "name": "tab-peel", "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Tab tilt on hover (1.2deg, 1px) and peel on press (4deg, 4px), pivoting from the top corner. None under reduced motion." },
+      { "name": "fill-change", "value": "160ms ease-out", "purpose": "Background colour change on tabs." },
+      { "name": "bottom-bar-slide", "value": "300ms ease-out", "purpose": "Sticky bottom bar slides away while the hero fringe is visible." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ],
+    "focus": { "value": "outline: 3px solid var(--focus-ring, #1c1215); outline-offset: 2px", "purpose": "Ink on paper; .on-wall sets --focus-ring to #ffffff; sheets reset it to ink." }
+  },
+  "components": [
+    {
+      "name": "Tear-off Tab Pair",
+      "kind": "custom",
+      "refersTo": "tear-tab",
+      "description": "The two primary actions, equal size and fill, hanging from a perforated fringe on a sheet.",
+      "html": "<div class=\"ds-sheet\"><div class=\"ds-fringe\"><a class=\"ds-tab\" href=\"#\">לבדיקת התאמה לאילוף</a><a class=\"ds-tab\" href=\"#\">לצפייה בקורסים</a></div></div>",
+      "css": ".ds-sheet { direction: rtl; background: #fff; padding: 24px 24px 0; border-radius: 2px; box-shadow: 0 1px 2px rgb(20 2 6 / 0.35), 0 14px 28px -10px rgb(20 2 6 / 0.55); } .ds-fringe { display: flex; gap: 8px; padding-top: 12px; background-image: linear-gradient(to left, #d9cfd2 55%, transparent 0); background-size: 10px 2px; background-repeat: repeat-x; background-position: top; } .ds-tab { flex: 1; min-height: 72px; display: flex; align-items: center; justify-content: center; padding: 12px; background: #6e1226; color: #fff; font: 700 1.0625rem/1.25 Assistant, Arial, sans-serif; text-decoration: none; text-align: center; border-radius: 0 0 3px 3px; transform-origin: top right; transition: transform 260ms cubic-bezier(0.16,1,0.3,1), background-color 160ms ease-out, box-shadow 260ms cubic-bezier(0.16,1,0.3,1); } .ds-tab:nth-child(even) { transform-origin: top left; } .ds-tab:hover { background: #561020; transform: rotate(-1.2deg) translateY(1px); } .ds-tab:nth-child(even):hover { transform: rotate(1.2deg) translateY(1px); } .ds-tab:active { transform: rotate(-4deg) translateY(4px); box-shadow: 0 10px 18px -8px rgb(20 2 6 / 0.55); } .ds-tab:focus-visible { outline: 3px solid #1c1215; outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-tab, .ds-tab:hover, .ds-tab:active { transition: none; transform: none; } }"
+    },
+    {
+      "name": "Paper Tab Pair on the Wall",
+      "kind": "custom",
+      "refersTo": "tear-tab-paper",
+      "description": "Sticky mobile bottom bar: both tabs in paper tone, since bordeaux sinks into the wall.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-ptab\" href=\"#\">לבדיקת התאמה לאילוף</a><a class=\"ds-ptab\" href=\"#\">לצפייה בקורסים</a></nav>",
+      "css": ".ds-bar { direction: rtl; display: flex; gap: 8px; padding: 0 12px 8px; background: #3a0a14; border-top: 1px solid rgb(255 255 255 / 0.1); box-shadow: 0 -8px 24px -12px rgb(20 2 6 / 0.6); } .ds-ptab { flex: 1; min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 12px; background: #fff; color: #6e1226; font: 700 1.0625rem/1.25 Assistant, Arial, sans-serif; text-decoration: none; text-align: center; border-radius: 0 0 3px 3px; transition: background-color 160ms ease-out; } .ds-ptab:hover { background: #f6f1f2; } .ds-ptab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Standalone single action (not the two doors).",
+      "html": "<a class=\"ds-btn\" href=\"#\">לדף הבית</a>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; background: #6e1226; color: #fff; font: 700 1rem Assistant, Arial, sans-serif; text-decoration: none; border-radius: 3px; transition: background-color 150ms; } .ds-btn:hover { background: #561020; } .ds-btn:focus-visible { outline: 3px solid #1c1215; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Outlined bordeaux variant for a lesser standalone action.",
+      "html": "<a class=\"ds-btn2\" href=\"#\">חזרה</a>",
+      "css": ".ds-btn2 { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 2px solid #6e1226; color: #6e1226; background: transparent; font: 700 1rem Assistant, Arial, sans-serif; text-decoration: none; border-radius: 3px; transition: background-color 150ms; } .ds-btn2:hover { background: #f6f1f2; } .ds-btn2:focus-visible { outline: 3px solid #1c1215; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pinned Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "A printed white sheet taped to the wall: one tape strip, tilt within 1deg, Karantina title with one bordeaux key word.",
+      "html": "<div class=\"ds-wall\"><div class=\"ds-psheet\"><span class=\"ds-tape\"></span><p class=\"ds-ptitle\">5 שיעורים <span>חינם</span></p><p class=\"ds-pbody\">טקסט זמני עד לאישור.</p><a class=\"ds-arrow\" href=\"#\">לשיעורי הניסיון</a></div></div>",
+      "css": ".ds-wall { direction: rtl; background: #3a0a14; padding: 32px 24px; } .ds-psheet { position: relative; background: #fff; color: #1c1215; padding: 24px; border-radius: 2px; rotate: 1deg; box-shadow: 0 1px 2px rgb(20 2 6 / 0.35), 0 14px 28px -10px rgb(20 2 6 / 0.55); } .ds-tape { position: absolute; top: -12px; left: 50%; width: 96px; height: 28px; transform: translateX(-50%) rotate(-3deg); background: rgb(236 227 230 / 0.8); box-shadow: 0 1px 2px rgb(20 2 6 / 0.2); } .ds-ptitle { margin: 0; font: 700 3.5rem/0.92 Karantina, Assistant, sans-serif; } .ds-ptitle span { color: #6e1226; } .ds-pbody { margin: 12px 0 16px; font: 400 1.125rem/1.625 Assistant, Arial, sans-serif; color: #5e5458; } .ds-arrow { color: #6e1226; font: 700 1rem Assistant, Arial, sans-serif; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } .ds-arrow:hover { text-decoration-thickness: 3px; } .ds-arrow:focus-visible { outline: 3px solid #1c1215; outline-offset: 2px; }"
+    },
+    {
+      "name": "Wall Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link-wall",
+      "description": "Header on the wall: Karantina wordmark, white 600 links with a white-wash hover, and the equal header tab pair.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-logo\" href=\"#\">אלפא דוג</a><a class=\"ds-nl\" href=\"#\">קורסים</a><a class=\"ds-nl\" href=\"#\">אודות</a><a class=\"ds-htab\" href=\"#\">לבדיקת התאמה לאילוף</a><a class=\"ds-htab\" href=\"#\">לצפייה בקורסים</a></header>",
+      "css": ".ds-nav { direction: rtl; display: flex; align-items: flex-start; gap: 8px; height: 64px; padding: 0 16px; background: #3a0a14; border-bottom: 1px solid rgb(255 255 255 / 0.1); } .ds-logo { align-self: center; margin-inline-end: 16px; color: #fff; font: 700 2rem/1 Karantina, Assistant, sans-serif; text-decoration: none; } .ds-nl { align-self: center; padding: 8px 12px; border-radius: 2px; color: #fff; font: 600 1rem Assistant, Arial, sans-serif; text-decoration: none; } .ds-nl:hover { background: rgb(255 255 255 / 0.1); } .ds-htab { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; background: #fff; color: #6e1226; font: 700 0.9375rem Assistant, Arial, sans-serif; text-decoration: none; border-radius: 0 0 3px 3px; transition: background-color 150ms; } .ds-htab:hover { background: #f6f1f2; } .ds-nl:focus-visible, .ds-logo:focus-visible, .ds-htab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Rubber Stamp",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Logo-red stamp carrying confirmed facts only; logo red is provisional.",
+      "html": "<p class=\"ds-stamp\"><span class=\"ds-s1\">7 שנים</span><span class=\"ds-s2\">ניסיון</span></p>",
+      "css": ".ds-stamp { direction: rtl; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 96px; margin: 16px; border: 3px solid #96010b; border-radius: 50%; outline: 2px dashed #96010b; outline-offset: 3px; color: #96010b; background: #fff; font-family: Karantina, Assistant, sans-serif; font-weight: 700; line-height: 0.85; text-align: center; transform: rotate(-8deg); } .ds-s1 { font-size: 2.25rem; } .ds-s2 { font-size: 1.125rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Neighbourhood Notice Board",
+    "overview": "Kobi arrives as a trainer's notice pinned to a neighbourhood board and talks straight to the owner. The field is a deep bordeaux wall: header, hero, the two-doors band, the closing band and the footer all sit on it. Flat white printed sheets are taped to that wall, printed in two inks, near-black ink and bordeaux. The two primary actions are the tear-off tabs hanging from a perforated fringe at the foot of a sheet. They sit side by side, at the same size and fill.\n\nBetween wall bands, the page goes back to plain paper. A letter from Kobi and the course list are set straight on white, with heavy ink rules and no props. The system is mostly flat. Depth comes only from sheets lifting off the wall. The only prop is one strip of tape per sheet. There are no paper or cork textures and no pushpins. Text-bearing sheets never tilt more than 1deg.\n\nType works like a printed poster. Karantina 700, a condensed Hebrew poster face, is set big and tight for headings, with one key word printed in bordeaux. Assistant carries every line of reading text. The voice is Kobi's, first person. The visual system only gives that voice a board to hang on.",
+    "keyCharacteristics": [
+      "A bordeaux wall field with flat white sheets pinned on it, and plain paper sections between wall bands.",
+      "Two inks on paper: ink for text, bordeaux for actions and the one key word.",
+      "Tear-off tabs are the primary actions, always in an equal pair.",
+      "One strip of tape per sheet is the only prop. Sheets tilt by 1deg or less.",
+      "Karantina 700 headlines set tight (0.92 line height). Assistant for reading text.",
+      "Focus is an ink ring on paper and a white ring on the wall."
+    ],
+    "rules": [
+      { "name": "The Bordeaux Is Action Rule", "body": "A bordeaux fill means \"press here\". The fill is reserved for actions (tabs, buttons). The one exception is the band at the top of a course notice, which marks it as the active offer. Bordeaux text is limited to one key word per headline, sign-offs and links.", "section": "colors" },
+      { "name": "The Sinking Fill Rule", "body": "A bordeaux tab placed directly on the wall disappears into it. On the wall, tabs switch to the paper tone (white fill, bordeaux text).", "section": "colors" },
+      { "name": "The Provisional Red Rule", "body": "Logo red belongs to identity marks only, and its value is not final until the vector logo arrives.", "section": "colors" },
+      { "name": "The Poster Heading Rule", "body": "Headings are always Karantina 700 set at 0.92 line height with balanced wrapping. Do not use other weights or faces for headings, and never set reading text in Karantina.", "section": "typography" },
+      { "name": "The One Key Word Rule", "body": "A headline may print one word in bordeaux and no more.", "section": "typography" },
+      { "name": "The Only Lift Rule", "body": "Only paper lifts off the wall. Do not put shadows on elements that sit directly on paper sections.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do show the two primary actions as an equal pair everywhere they appear: the same size, fill and treatment, side by side.",
+      "Do reserve the bordeaux fill for actions. The only exception is the active offer's hook band on a course notice.",
+      "Do switch tabs to the paper tone when they sit directly on the wall.",
+      "Do give every sheet exactly one tape strip and keep text-bearing sheets within ±1deg.",
+      "Do set headings in Karantina 700 at 0.92 line height and reading text in Assistant at 1.125rem / 1.625.",
+      "Do route focus colour through `--focus-ring`: ink on paper, white on the wall.",
+      "Do use logical (start/end) placement and point directional arrows toward the end of the reading line.",
+      "Do keep operate surfaces (/learn, /admin) on this palette and type, but drop the notice-board props there: no wall-and-sheet staging, tape, tilt, stamps or perforated tab fringes."
+    ],
+    "donts": [
+      "Don't make one primary action visually louder than the other, or show one without the other.",
+      "Don't use bordeaux as a decorative fill or a background tint, and don't place a bordeaux tab directly on the wall.",
+      "Don't use logo red for anything except the logo and the stamp, and don't treat its current value as final.",
+      "Don't add paper, cork or grain textures, pushpins, or props beyond one strip of tape.",
+      "Don't rotate a text-bearing sheet beyond 1deg.",
+      "Don't use perforation grey for text.",
+      "Don't put stamp claims, stories or proof on the board unless Kobi has confirmed them.",
+      "Don't use the dark tactical full-bleed photo hero with a lone red button, the category default this system was built to refuse."
+    ]
+  }
+}

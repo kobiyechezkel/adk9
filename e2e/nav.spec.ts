@@ -17,15 +17,27 @@ const PUBLIC_ROUTES = [
   "/login",
 ];
 
-const isDesktop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+const isDesktop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1280;
 
 test("both primary actions are reachable with the menu closed", async ({ page }) => {
   await page.goto("/");
   const hero = page.locator("section").first();
   await expect(hero.getByRole("link", { name: "לבדיקת התאמה לאילוף" })).toBeVisible();
   await expect(hero.getByRole("link", { name: "לצפייה בקורסים" })).toBeVisible();
-  await expect(page.getByTestId("header-cta")).toBeVisible();
-  await expect(page.getByTestId("header-cta")).toHaveAttribute("href", "/training-assessment");
+
+  if (isDesktop(page)) {
+    // From xl up the header carries both doors.
+    await expect(page.getByTestId("header-cta")).toHaveAttribute("href", "/training-assessment");
+    await expect(page.getByTestId("header-courses")).toHaveAttribute("href", "/courses");
+    await expect(page.getByTestId("header-cta")).toBeVisible();
+    await expect(page.getByTestId("header-courses")).toBeVisible();
+  } else {
+    // On mobile the bottom bar takes over once the hero tabs scroll away.
+    const bar = page.getByTestId("sticky-doors");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+    await expect(bar.getByRole("link", { name: "לבדיקת התאמה לאילוף" })).toBeInViewport();
+    await expect(bar.getByRole("link", { name: "לצפייה בקורסים" })).toBeInViewport();
+  }
 });
 
 test("desktop dropdowns open with the keyboard and close with Escape", async ({ page }) => {

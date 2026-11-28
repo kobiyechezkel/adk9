@@ -1,0 +1,263 @@
+---
+name: אלפא דוג (Alpha Dog)
+description: Kobi's trainer notice pinned to a deep bordeaux neighbourhood board, with two equal tear-off tabs for the two ways to work with him.
+colors:
+  paper: "#ffffff"
+  ink: "#1c1215"
+  paper-shade: "#f6f1f2"
+  ink-muted: "#5e5458"
+  perforation-line: "#d9cfd2"
+  bordeaux: "#6e1226"
+  bordeaux-deep: "#561020"
+  logo-red: "#96010b"
+  wall: "#3a0a14"
+  wall-ink: "#ebc9cf"
+  tape: "#ece3e6"
+typography:
+  display:
+    fontFamily: "Karantina, Assistant, sans-serif"
+    fontSize: "clamp(3.25rem, 1.4rem + 5vw, 6rem)"
+    fontWeight: 700
+    lineHeight: 0.92
+  headline:
+    fontFamily: "Karantina, Assistant, sans-serif"
+    fontSize: "clamp(2.75rem, 1.9rem + 3vw, 4.5rem)"
+    fontWeight: 700
+    lineHeight: 0.92
+  title:
+    fontFamily: "Karantina, Assistant, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 700
+    lineHeight: 0.92
+  body:
+    fontFamily: "Assistant, Arial, Helvetica, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.625
+  label:
+    fontFamily: "Assistant, Arial, Helvetica, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 700
+    lineHeight: 1.25
+rounded:
+  sheet: "2px"
+  tab: "3px"
+spacing:
+  fringe-gap: "8px"
+  perforation-gap: "12px"
+  gutter: "16px"
+  gutter-sm: "24px"
+  sheet-pad: "24px"
+  section: "80px"
+  section-lg: "112px"
+components:
+  tear-tab:
+    backgroundColor: "{colors.bordeaux}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    rounded: "{rounded.tab}"
+    padding: "12px"
+    height: "72px"
+  tear-tab-hover:
+    backgroundColor: "{colors.bordeaux-deep}"
+  tear-tab-paper:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.bordeaux}"
+    typography: "{typography.label}"
+    rounded: "{rounded.tab}"
+    padding: "12px"
+    height: "56px"
+  tear-tab-paper-hover:
+    backgroundColor: "{colors.paper-shade}"
+  header-tab:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.bordeaux}"
+    rounded: "{rounded.tab}"
+    padding: "0 14px"
+    height: "40px"
+  sheet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sheet}"
+    padding: "{spacing.sheet-pad}"
+  button-primary:
+    backgroundColor: "{colors.bordeaux}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.tab}"
+    padding: "0 24px"
+    height: "48px"
+  button-primary-hover:
+    backgroundColor: "{colors.bordeaux-deep}"
+  nav-link-wall:
+    textColor: "{colors.paper}"
+    padding: "8px 12px"
+---
+
+# Design System: אלפא דוג (Alpha Dog)
+
+## Overview
+
+**Creative North Star: "The Neighbourhood Notice Board"**
+
+Kobi arrives as a trainer's notice pinned to a neighbourhood board and talks straight to the owner. The field is a deep bordeaux wall: header, hero, the two-doors band, the closing band and the footer all sit on it. Flat white printed sheets are taped to that wall, printed in two inks, near-black ink and bordeaux. The two primary actions are the tear-off tabs hanging from a perforated fringe at the foot of a sheet. They sit side by side, at the same size and fill.
+
+Between wall bands, the page goes back to plain paper. A letter from Kobi and the course list are set straight on white, with heavy ink rules and no props. The system is mostly flat. Depth comes only from sheets lifting off the wall. The only prop is one strip of tape per sheet. There are no paper or cork textures and no pushpins. Text-bearing sheets never tilt more than 1deg.
+
+Type works like a printed poster. Karantina 700, a condensed Hebrew poster face, is set big and tight for headings, with one key word printed in bordeaux. Assistant carries every line of reading text. The voice is Kobi's, first person. The visual system only gives that voice a board to hang on.
+
+**Key Characteristics:**
+- A bordeaux wall field with flat white sheets pinned on it, and plain paper sections between wall bands.
+- Two inks on paper: ink for text, bordeaux for actions and the one key word.
+- Tear-off tabs are the primary actions, always in an equal pair.
+- One strip of tape per sheet is the only prop. Sheets tilt by 1deg or less.
+- Karantina 700 headlines set tight (0.92 line height). Assistant for reading text.
+- Focus is an ink ring on paper and a white ring on the wall.
+
+## Colors
+
+A two-ink print palette on a single deep bordeaux field, with logo red held back for identity marks.
+
+### Primary
+- **Bordeaux Ink** (bordeaux): the action color. It fills tear-off tabs and primary buttons, prints the key word in a headline, sets text links and arrow links on paper, colours the band at the top of a course notice, and is used for text selection. Its contrast against paper is 11.8:1.
+- **Pressed Bordeaux** (bordeaux-deep): the hover and pressed fill for bordeaux actions only.
+
+### Secondary
+- **Logo Red** (logo-red): only for the logo and the rubber stamp. It is **provisional**: the value was sampled from a screenshot of Kobi's Instagram and will be replaced by the value from the vector logo when it arrives (decision #2). Never use it for actions, text links or UI state.
+
+### Neutral
+- **Notice-Board Wall** (wall): the field behind sheets in the header, the hero, the doors band, the closing band and the footer. Contrast with white text is 17:1.
+- **Wall Pink** (wall-ink): secondary text set directly on the wall, such as the footer tagline, address and copyright (11.2:1).
+- **Printed Paper** (paper): sheets, plain page sections, paper-tone tabs, dropdown panels and the mobile drawer.
+- **Press Ink** (ink): body text and headings on paper, heavy 2px rules, and the focus ring on paper (18.6:1).
+- **Faded Ink** (ink-muted): secondary text on paper, such as sublines, course descriptions and drawer group labels (7.3:1).
+- **Rose Paper Shade** (paper-shade): hover fill on paper links and paper-tone tabs, photo slot background, scrollbar track.
+- **Perforation Grey** (perforation-line): the dashed perforation, thin dividers and the photo slot inset frame. Never use it for text.
+- **Tape** (tape): the tape strip, at 80% opacity.
+
+### Named Rules
+**The Bordeaux Is Action Rule.** A bordeaux fill means "press here". The fill is reserved for actions (tabs, buttons). The one exception is the band at the top of a course notice, which marks it as the active offer. Bordeaux text is limited to one key word per headline, sign-offs and links.
+
+**The Sinking Fill Rule.** A bordeaux tab placed directly on the wall disappears into it. On the wall, tabs switch to the paper tone (white fill, bordeaux text).
+
+**The Provisional Red Rule.** Logo red belongs to identity marks only, and its value is not final until the vector logo arrives.
+
+## Typography
+
+**Display Font:** Karantina 700 (falls back to Assistant, then sans-serif)
+**Body Font:** Assistant (falls back to Arial, Helvetica, sans-serif)
+
+**Character:** Condensed Hebrew poster lettering for headings, paired with a plain, open Hebrew sans for reading text. The page reads like a printed notice with a letter attached to it.
+
+### Hierarchy
+- **Display** (700, clamp(3.25rem → 6rem), 0.92): the hero headline only. Exactly one key word is printed in bordeaux.
+- **Headline** (700, clamp(2.75rem → 4.5rem), 0.92): section headings.
+- **Title** (700, about 2.75rem, 0.92): course names and notice titles. Door titles use 3rem and the free-trial half-sheet uses 3.5rem, which is the same role at board scale. A course hook is set in the same face at 2.25rem in bordeaux.
+- **Body** (400, 1.125rem, 1.625): reading text. Measure is 46 to 62ch. The hero subline is 1.0625rem, rising to 1.25rem on desktop.
+- **Label** (700, 1.0625rem, 1.25): tab labels, rising to 1.125rem from sm. Header tabs use 0.9375rem. Nav links are 600 weight.
+- **Sign-off** (Karantina 700, 1.5rem in the hero, 2.25rem in the letter, line height 1, bordeaux): Kobi's handwritten-style sign-off at the end of a notice or letter.
+
+### Named Rules
+**The Poster Heading Rule.** Headings are always Karantina 700 set at 0.92 line height with balanced wrapping. Do not use other weights or faces for headings, and never set reading text in Karantina.
+
+**The One Key Word Rule.** A headline may print one word in bordeaux and no more.
+
+## Layout
+
+The page is a stack of full-bleed bands that alternate between the wall and paper. The site container is 75rem wide, with a 16px gutter rising to 24px from sm. Wall bands use 80px vertical padding, and paper sections rise to 112px from sm.
+
+On desktop the hero is a 12-column board. The main flyer spans 7 columns. The side column holds the free-trial half-sheet and the puppy-course notice, offset with small margins so they read as pinned separately. On mobile everything stacks into one column, and the flyer runs nearly full width on the wall.
+
+Course rows share one fixed grid: a hook column (up to 14rem) and a column for the name and description, divided by 2px ink rules. The two doors use two equal columns from md.
+
+Below xl, a sticky bottom bar on the wall carries both tabs in paper tone. It slides out of the way while the hero tab fringe is on screen, and the footer reserves 96px of bottom padding for it. From xl up, the header carries both actions instead. Anchor targets scroll to 5rem below the top to clear the sticky 64px header.
+
+## Elevation & Depth
+
+Depth means a sheet lifting off the wall, nothing else. Sheets, dropdown panels and the mobile drawer carry the sheet shadow. Sections set directly on paper are flat and use 2px ink borders for structure. The tape strip has its own faint contact shadow. The sticky bottom bar throws a shadow upward onto the content.
+
+### Shadow Vocabulary
+- **Pinned sheet** (`box-shadow: 0 1px 2px rgb(20 2 6 / 0.35), 0 14px 28px -10px rgb(20 2 6 / 0.55)`): every sheet, dropdown panel and the mobile drawer.
+- **Peeled tab** (`box-shadow: 0 10px 18px -8px rgb(20 2 6 / 0.55)`): a tear-off tab while it is pressed.
+- **Tape contact** (`box-shadow: 0 1px 2px rgb(20 2 6 / 0.2)`): the tape strip.
+- **Bottom bar** (`box-shadow: 0 -8px 24px -12px rgb(20 2 6 / 0.6)`): the sticky bottom bar on mobile.
+
+### Named Rules
+**The Only Lift Rule.** Only paper lifts off the wall. Do not put shadows on elements that sit directly on paper sections.
+
+## Shapes
+
+Corners are almost square, like cut paper. Sheets use 2px corners. Tabs and buttons use 3px, and a tear-off tab rounds only its bottom corners, because its top edge is the perforation. The perforation is a dashed line in perforation grey (10px period, 2px tall), drawn as a gradient so the dashes stay even at any width.
+
+The one round form is the rubber stamp: a 96px circle with a 3px logo-red border, a dashed outer ring, rotated -8deg. Photo slots are rectangles with a 1px inset frame set 8px inside the edge.
+
+Rotation is a material property of pinned paper. Sheets tilt between -1deg and 1deg, alternating direction. The stamp and tape are the only elements that rotate further.
+
+## Components
+
+### Tear-off Tab (signature)
+The primary action. It hangs from a perforated fringe and always appears in a pair, one for „לבדיקת התאמה לאילוף” and one for „לצפייה בקורסים”.
+- **Shape:** bottom corners only (3px). The tab hangs below a 12px gap under the perforation, and paired tabs sit 8px apart.
+- **Bordeaux tone (on a sheet):** bordeaux fill with white bold label, at least 72px tall, with equal flex widths. From sm a 24px line icon sits before the label (a clipboard with a check, or a screen with a play mark).
+- **Paper tone (directly on the wall):** white fill with bordeaux label, used in the sticky bottom bar at 56px tall.
+- **Hover:** the fill darkens. With a fine pointer, the tab tilts 1.2deg from its top corner and drops 1px. Odd and even tabs tilt in mirrored directions.
+- **Pressed:** the tab peels, rotating 4deg and dropping 4px, with the peeled-tab shadow (260ms, cubic-bezier(0.16, 1, 0.3, 1)). Under reduced motion there is no transform and no transition.
+
+### Header Tab Pair
+The two actions as small paper tabs hanging from the header bar from xl up: white fill, bordeaux bold 0.9375rem label with a 20px icon, 40px tall, bottom corners rounded at 3px. On hover the fill changes to paper shade.
+
+### Buttons
+- **Shape:** near-square (3px).
+- **Primary:** bordeaux fill, white bold label, 48px tall with 24px side padding (a small size is 40px tall with 16px padding). Hover fill is bordeaux-deep.
+- **Secondary:** a 2px bordeaux border with bordeaux label. Hover fill is paper shade.
+- Tabs carry the two primary actions. Buttons are for single, standalone actions such as "back to home" on the 404 page.
+
+### Arrow Link
+Bold underlined text (2px decoration, 0.2em offset) with a small chevron pointing to the end of the reading line, which is left in RTL. On hover the chevron moves 2px further. It is bordeaux on paper and white on the wall. Use it for every secondary "read more" or "all courses" path.
+
+### Sheets / Containers
+- **Corner Style:** 2px.
+- **Background:** paper with ink text. A sheet resets the focus ring to ink even when it sits on the wall.
+- **Shadow Strategy:** the pinned-sheet shadow (see Elevation & Depth).
+- **Prop:** one tape strip, 96 x 28px, centred on the top edge, rotated -3deg.
+- **Internal Padding:** 24px, rising to 32px on large flyers. Tilt stays within ±1deg.
+- **Paper-section box:** a 2px ink border with no shadow and no tape, for content set directly on paper (for example, "what each course includes").
+
+### Course Notice
+A fixed three-tier notice: problem hook, course name, then what you get. As a row on paper, it uses the hook-and-content grid between 2px ink rules. As a sheet on the wall, the hook sits in a bordeaux band printed in white Karantina at 2rem.
+
+### Navigation
+- **On the wall:** white links at 600 weight with 8px x 12px padding. Hover adds a 10% white wash. The menu button is 44px.
+- **Dropdown panels and drawer:** paper panels with the pinned-sheet shadow and ink links. Link hover is paper shade.
+- **Behaviour:** Escape closes the innermost menu and returns focus to its trigger. A click outside closes everything.
+- **Mobile:** the drawer drops below the 64px header and scrolls inside the viewport height.
+
+### Rubber Stamp
+The logo-red stamp described in Shapes, carrying two lines of Karantina. It holds confirmed facts only (currently, 7 years). In the hero it sits over the corner of the photo slot.
+
+### Photo Slot
+The placeholder for an approved photo: a paper-shade field with an inset 1px frame, a camera line icon and a muted label that is also its accessible name. When photos arrive it is replaced by the real image, and the Hebrew alt text is kept.
+
+### Focus
+A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is ink on paper, and the `on-wall` region sets it to white. Any paper surface placed on the wall resets it to ink.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** show the two primary actions as an equal pair everywhere they appear: the same size, fill and treatment, side by side.
+- **Do** reserve the bordeaux fill for actions. The only exception is the active offer's hook band on a course notice.
+- **Do** switch tabs to the paper tone when they sit directly on the wall.
+- **Do** give every sheet exactly one tape strip and keep text-bearing sheets within ±1deg.
+- **Do** set headings in Karantina 700 at 0.92 line height and reading text in Assistant at 1.125rem / 1.625.
+- **Do** route focus colour through `--focus-ring`: ink on paper, white on the wall.
+- **Do** use logical (start/end) placement and point directional arrows toward the end of the reading line.
+- **Do** keep operate surfaces (/learn, /admin) on this palette and type, but drop the notice-board props there: no wall-and-sheet staging, tape, tilt, stamps or perforated tab fringes.
+
+### Don't:
+- **Don't** make one primary action visually louder than the other, or show one without the other.
+- **Don't** use bordeaux as a decorative fill or a background tint, and don't place a bordeaux tab directly on the wall.
+- **Don't** use logo red for anything except the logo and the stamp, and don't treat its current value as final.
+- **Don't** add paper, cork or grain textures, pushpins, or props beyond one strip of tape.
+- **Don't** rotate a text-bearing sheet beyond 1deg.
+- **Don't** use perforation grey for text.
+- **Don't** put stamp claims, stories or proof on the board unless Kobi has confirmed them.
+- **Don't** use the dark tactical full-bleed photo hero with a lone red button, the category default this system was built to refuse.

@@ -1,6 +1,7 @@
 {
   "enabledPlugins": {
     "prompt-optimizer@orelchalfon": true,
-    "frontend-design@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true,
+    "next-steps@claude-community": true
   }
 }

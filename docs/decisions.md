@@ -3,15 +3,16 @@
 Open decisions and materials. Each row: who approves it and which sprint is blocked by it. Update the status when it is decided and record the answer.
 
 > 2026-11-26: Sprint 2 structure is built with placeholders. Its visuals and copy wait on #2, #3, #6 and #7.
+> The full list of materials and decisions requested from Kobi, with formats and folder layout, is in [requirements-for-kobi.md](requirements-for-kobi.md).
 
 | # | Decision / material | Approver | Needed by | Status |
 |---|---|---|---|---|
 | 1 | Package: **full launch** (4 courses, up to 60 lessons, quizzes, subscriptions) | Orel | S1 | ✅ Decided 2026-11-26 |
-| 2 | Logo + approved images | Kobi | S2 | Open |
+| 2 | Logo + approved images | Kobi | S2 | Open: vector logo (logo red #96010B is sampled, provisional); hero photo of Kobi crouching with a dog at eye level, landscape 3:2 + portrait crop |
 | 3 | Business details (legal name, business number, phone, email, address) | Kobi | S2 (footer/contact), S7 (documents) | Open |
 | 4 | Course prices (ILS) per course | Kobi | S4 | Open |
 | 5 | Sample lesson (video + text + files) | Kobi | S4 | Open |
-| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | Open |
+| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | ✅ Orel 2026-11-26: "neighbourhood notice board", bordeaux #6E1226, Karantina + Assistant ([DESIGN.md](../DESIGN.md)). Kobi still to see it. |
 | 7 | Approved student stories (text, photo, consent to publish) | Kobi | S2 / S4 | Open |
 | 8 | Hosted Supabase project (owned by Kobi's account) + keys | Orel | S3 | Open, deferred to S3 |
 | 9 | Lead retention period | Kobi | S5 | Open |

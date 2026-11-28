@@ -5,7 +5,7 @@ type Variant = "primary" | "secondary";
 type Size = "md" | "sm";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors text-center";
+  "inline-flex items-center justify-center gap-2 rounded-[3px] font-bold transition-colors text-center";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-brand-contrast hover:bg-brand-hover",
   secondary: "border-2 border-brand text-brand hover:bg-surface",

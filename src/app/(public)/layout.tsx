@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { StickyDoors } from "@/components/sticky-doors";
 
 export default function PublicLayout({ children }: LayoutProps<"/">) {
   return (
@@ -9,6 +10,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
+      <StickyDoors />
     </>
   );
 }
