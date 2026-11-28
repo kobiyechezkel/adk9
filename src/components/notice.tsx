@@ -64,7 +64,8 @@ export function TearTab({
   const link = tabLinks[kind];
   const toneClass =
     tone === "paper"
-      ? "bg-background text-brand hover:bg-surface"
+      ? // Paper on the wall: ink focus ring drawn inset, where it contrasts and can't be clipped.
+        "bg-background text-brand hover:bg-surface [--focus-offset:-5px] [--focus-ring:var(--color-focus)]"
       : "bg-brand text-brand-contrast hover:bg-brand-hover";
   return (
     <Link

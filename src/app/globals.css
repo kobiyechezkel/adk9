@@ -76,11 +76,13 @@ a {
   text-underline-offset: 0.2em;
   text-decoration-thickness: 0.08em;
 }
-
+button{
+  cursor: pointer;
+}
 /* Focus: ink ring on paper; regions on the wall switch it to white. */
 :focus-visible {
   outline: 3px solid var(--focus-ring, var(--color-focus));
-  outline-offset: 2px;
+  outline-offset: var(--focus-offset, 2px); /* paper tabs on the wall set -5px (inset) */
 }
 
 .on-wall {

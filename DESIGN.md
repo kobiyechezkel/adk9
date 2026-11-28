@@ -237,7 +237,7 @@ The logo-red stamp described in Shapes, carrying two lines of Karantina. It hold
 The placeholder for an approved photo: a paper-shade field with an inset 1px frame, a camera line icon and a muted label that is also its accessible name. When photos arrive it is replaced by the real image, and the Hebrew alt text is kept.
 
 ### Focus
-A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is ink on paper, and the `on-wall` region sets it to white. Any paper surface placed on the wall resets it to ink.
+A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is ink on paper, and the `on-wall` region sets it to white. Any paper surface placed on the wall resets it to ink. A paper tab set straight on the wall (header tabs, sticky bar) draws its ink ring inset (offset -5px), on the paper, so it never lands on the wall or runs past the bar's edge.
 
 ## Do's and Don'ts
 

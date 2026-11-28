@@ -5,8 +5,12 @@ import { NavMenu } from "./nav-menu";
 import { TabIcon } from "./notice";
 import { Container } from "./ui/layout";
 
+/**
+ * Paper tab hanging from the bar. Its focus ring is ink, drawn inset on the paper:
+ * outside it would land on the wall (invisible ink) or run past the bar's edge.
+ */
 const headerTab =
-  "inline-flex min-h-10 items-center gap-2 rounded-b-[3px] bg-background px-3.5 text-tab-sm font-bold text-brand transition-colors hover:bg-surface";
+  "inline-flex min-h-10 items-center gap-2 rounded-b-[3px] bg-background px-3.5 text-tab-sm font-bold text-brand shadow-sheet transition-colors [--focus-offset:-5px] [--focus-ring:var(--color-focus)] hover:bg-surface";
 
 export async function SiteHeader() {
   const flags = await getPublishedContentFlags();
@@ -20,8 +24,9 @@ export async function SiteHeader() {
           items={items}
           authLinks={[authLinks.register, authLinks.login]}
           cta={
-            // Both doors, equal weight. On mobile the bottom bar carries them instead.
-            <div className="hidden items-start gap-1.5 self-start xl:flex">
+            // Both doors, equal weight, hanging from the bar's bottom edge (below its 1px rule).
+            // On mobile the bottom bar carries them instead.
+            <div className="absolute end-4 top-full mt-px hidden gap-1.5 sm:end-6 xl:flex">
               <Link href={primaryCta.href} className={headerTab} data-testid="header-cta">
                 <TabIcon kind="assessment" className="size-5" />
                 {primaryCta.label}
