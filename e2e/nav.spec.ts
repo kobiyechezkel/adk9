@@ -34,10 +34,31 @@ test("both primary actions are reachable with the menu closed", async ({ page })
   } else {
     // On mobile the bottom bar takes over once the hero tabs scroll away.
     const bar = page.getByTestId("sticky-doors");
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+    // The letter from Kobi has no tab fringe of its own, so the bar must show there.
+    await page.locator("#about-title").scrollIntoViewIfNeeded();
     await expect(bar.getByRole("link", { name: "לבדיקת התאמה לאילוף" })).toBeInViewport();
     await expect(bar.getByRole("link", { name: "לצפייה בקורסים" })).toBeInViewport();
   }
+});
+
+test("sticky bar steps aside over on-page tabs and while the drawer is open", async ({ page }) => {
+  test.skip(isDesktop(page), "mobile only");
+  await page.goto("/");
+  const bar = page.getByTestId("sticky-doors");
+
+  // Over the closing notice its own tab pair is on screen: no second pair in the bar.
+  await page.locator("#closing-title").scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(bar).toHaveAttribute("inert", "");
+
+  // Mid-page the bar is back; opening the drawer moves it out of the way.
+  await page.locator("#about-title").scrollIntoViewIfNeeded();
+  await expect(bar).not.toHaveAttribute("inert", "");
+  await page.getByRole("button", { name: "פתיחת תפריט" }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator("#nav-drawer").getByRole("link", { name: "התחברות" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(bar).toBeVisible();
 });
 
 test("desktop dropdowns open with the keyboard and close with Escape", async ({ page }) => {

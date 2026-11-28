@@ -6,7 +6,7 @@ export function Logo() {
   return (
     <Link
       href="/"
-      className="font-display text-[2rem] leading-none text-white"
+      className="inline-flex min-h-11 items-center font-display text-wordmark leading-none text-white"
       aria-label={`${siteConfig.name}, לדף הבית`}
     >
       {siteConfig.name}

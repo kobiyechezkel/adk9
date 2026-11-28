@@ -6,7 +6,7 @@ import { TabIcon } from "./notice";
 import { Container } from "./ui/layout";
 
 const headerTab =
-  "inline-flex min-h-10 items-center gap-2 rounded-b-[3px] bg-background px-3.5 text-[0.9375rem] font-bold text-brand transition-colors hover:bg-surface";
+  "inline-flex min-h-10 items-center gap-2 rounded-b-[3px] bg-background px-3.5 text-tab-sm font-bold text-brand transition-colors hover:bg-surface";
 
 export async function SiteHeader() {
   const flags = await getPublishedContentFlags();

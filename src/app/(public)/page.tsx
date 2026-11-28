@@ -20,7 +20,7 @@ function ArrowLink({ href, children, onWall = false }: { href: string; children:
   return (
     <Link
       href={href}
-      className={`group inline-flex items-center gap-1.5 font-bold underline decoration-2 ${
+      className={`group inline-flex min-h-11 items-center gap-1.5 font-bold underline decoration-2 ${
         onWall ? "text-white" : "text-brand"
       }`}
     >
@@ -36,9 +36,9 @@ function ArrowLink({ href, children, onWall = false }: { href: string; children:
 function CourseRow({ course }: { course: CourseNotice }) {
   return (
     <li className="grid gap-x-8 gap-y-2 border-t-2 border-foreground py-6 sm:grid-cols-[minmax(0,14rem)_1fr] sm:py-8">
-      <p className={`${display} text-[2.25rem] text-brand`}>{course.hook}</p>
+      <p className={`${display} text-hook text-brand`}>{course.hook}</p>
       <div>
-        <h3 className={`${display} text-[2.75rem]`}>{course.name}</h3>
+        <h3 className={`${display} text-title`}>{course.name}</h3>
         <p className="mt-2 max-w-[56ch] text-lg text-muted">{course.body}</p>
         <div className="mt-4">
           <ArrowLink href={course.href}>{`לפרטי ${course.name}`}</ArrowLink>
@@ -75,7 +75,7 @@ export default function Home() {
 
           <div className="grid gap-12 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:gap-16 lg:pt-6">
             <Sheet tilt={1} className="p-6 lg:me-6">
-              <p className={`${display} text-[3.5rem]`}>
+              <p className={`${display} text-board`}>
                 {c.freeNote.title} <span className="text-brand">{c.freeNote.titleKey}</span>
               </p>
               <p className="mt-3 text-lg leading-relaxed text-muted">{c.freeNote.body}</p>
@@ -88,10 +88,10 @@ export default function Home() {
             {puppy && (
               <Sheet tilt={-0.8} className="overflow-hidden lg:ms-10 lg:mt-[max(2rem,calc(100svh_-_39rem))]">
                 <div className="bg-brand px-6 py-3">
-                  <p className={`${display} text-[2rem] text-white`}>{puppy.hook}</p>
+                  <p className={`${display} text-hook text-white`}>{puppy.hook}</p>
                 </div>
                 <div className="p-6">
-                  <p className={`${display} text-[2.75rem]`}>{puppy.name}</p>
+                  <p className={`${display} text-title`}>{puppy.name}</p>
                   <p className="mt-2 text-lg leading-relaxed text-muted">{puppy.body}</p>
                   <div className="mt-4">
                     <ArrowLink href={puppy.href}>{`לפרטי ${puppy.name}`}</ArrowLink>
@@ -106,7 +106,7 @@ export default function Home() {
       {/* A letter from Kobi. */}
       <section aria-labelledby="about-title" className="py-20 sm:py-28">
         <Container className="grid items-center gap-10 lg:grid-cols-12">
-          <ImagePlaceholder label={c.about.imageLabel} ratio="aspect-[4/5]" className="max-w-sm lg:col-span-4" />
+          <ImagePlaceholder label={c.about.imageLabel} ratio="aspect-[4/5]" className="max-w-[15rem] sm:max-w-sm lg:col-span-4" />
           <div className="lg:col-span-7 lg:col-start-6">
             <h2 id="about-title" className={sectionHeading}>
               {c.about.title}
@@ -138,9 +138,9 @@ export default function Home() {
               ] as const
             ).map(([kind, door, tilt]) => (
               <Sheet as="li" key={kind} tilt={tilt} className="flex flex-col px-6 pt-8 sm:px-8">
-                <h3 className={`${display} text-[3rem]`}>{door.title}</h3>
+                <h3 className={`${display} text-door`}>{door.title}</h3>
                 <p className="mt-3 mb-8 max-w-[48ch] text-lg leading-relaxed text-muted">{door.body}</p>
-                <div className="perforation mt-auto flex pt-3">
+                <div data-tab-fringe="" className="perforation mt-auto flex pt-3">
                   <TearTab kind={kind} />
                 </div>
               </Sheet>
@@ -166,11 +166,11 @@ export default function Home() {
             </ul>
           </div>
           <div className="self-start border-2 border-foreground p-6 sm:p-8 lg:col-span-4 lg:col-start-9 lg:mt-24">
-            <h3 className={`${display} text-[2.5rem]`}>{c.courses.includedTitle}</h3>
+            <h3 className={`${display} text-title`}>{c.courses.includedTitle}</h3>
             <ul className="mt-4 divide-y divide-line">
               {c.courses.included.map((item) => (
                 <li key={item} className="flex items-start gap-3 py-3 text-lg">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 shrink-0 text-brand">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 shrink-0 text-foreground">
                     <path
                       d="M5 12.5l4.5 4.5L19 7"
                       fill="none"

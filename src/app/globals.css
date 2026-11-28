@@ -31,6 +31,14 @@
 
   --color-focus: #1c1215;
 
+  /* Board-scale type steps between Headline and Body (DESIGN.md Typography). */
+  --text-board: 3.5rem; /* free-trial half-sheet title */
+  --text-door: 3rem; /* door titles */
+  --text-title: 2.75rem; /* course names, notice titles */
+  --text-hook: 2.25rem; /* course hook, in bordeaux or on the hook band */
+  --text-wordmark: 2rem; /* display wordmark until the vector logo */
+  --text-tab-sm: 0.9375rem; /* header tab labels */
+
   --radius-card: 0.25rem;
   --radius-sheet: 2px;
   --container-site: 75rem;
@@ -49,6 +57,19 @@ body {
 ::selection {
   background: var(--color-brand);
   color: #fff;
+}
+
+/* Avoid a lone word on a paragraph's last line. */
+p,
+li,
+blockquote {
+  text-wrap: pretty;
+}
+
+/* The mobile drawer is open: the sticky bottom bar steps aside (nav-menu.tsx). */
+html[data-drawer-open] .sticky-doors {
+  transform: translateY(100%);
+  visibility: hidden;
 }
 
 a {

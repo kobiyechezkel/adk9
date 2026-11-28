@@ -81,7 +81,7 @@ export function TearTab({
 /** The perforated fringe at the foot of a sheet holding both tabs side by side. */
 export function TabFringe({ id, className = "" }: { id?: string; className?: string }) {
   return (
-    <div id={id} className={`perforation flex gap-2 pt-3 ${className}`}>
+    <div id={id} data-tab-fringe="" className={`perforation flex gap-2 pt-3 ${className}`}>
       <TearTab kind="assessment" />
       <TearTab kind="courses" />
     </div>

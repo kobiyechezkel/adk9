@@ -50,6 +50,12 @@ export function NavMenu({ items, authLinks, cta }: Props) {
     };
   }, [openGroup, drawerOpen]);
 
+  // Lets the sticky bottom bar step aside so it never covers the drawer's last rows.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-drawer-open", drawerOpen);
+    return () => document.documentElement.removeAttribute("data-drawer-open");
+  }, [drawerOpen]);
+
   const closeAll = () => {
     setOpenGroup(null);
     setDrawerOpen(false);
