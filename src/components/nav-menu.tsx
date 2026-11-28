@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { NavItem, NavLink } from "@/config/site";
+import { TearTab } from "./notice";
 
 type Props = {
   items: NavItem[];
@@ -11,8 +12,8 @@ type Props = {
   cta: ReactNode;
 };
 
-/** Links set on the paper panels (dropdowns, drawer). */
-const linkClass = "rounded-sm px-3 py-2 font-semibold hover:bg-surface";
+/** Links set on the paper panels (dropdowns, drawer). py-2.5 gives a 44px tap height. */
+const linkClass = "rounded-sm px-3 py-2.5 font-semibold hover:bg-surface";
 /** Top-level links set straight on the wall. */
 const wallLinkClass = "rounded-sm px-3 py-2 font-semibold text-white hover:bg-white/10";
 
@@ -167,6 +168,11 @@ export function NavMenu({ items, authLinks, cta }: Props) {
                 {link.label}
               </Link>
             ))}
+          </li>
+          {/* The sticky bar steps aside while the drawer is open, so the two doors live here instead. */}
+          <li className="perforation mt-3 flex gap-2 pt-3" onClick={closeAll}>
+            <TearTab kind="assessment" className="min-h-14" />
+            <TearTab kind="courses" className="min-h-14" />
           </li>
         </ul>
       </nav>

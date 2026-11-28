@@ -6,8 +6,14 @@ import { TearTab } from "./notice";
 /** Id of the hero's tab fringe. */
 export const HERO_TABS_ID = "hero-tabs";
 
-/** Marks an on-page set of tear-off tabs. While any is on screen the bar stays out of the way. */
+/**
+ * Marks an on-page fringe holding BOTH tabs. While one is fully on screen the bar
+ * stays out of the way. Never put it on a single tab, or one door would show alone.
+ */
 export const TAB_FRINGE_ATTR = "data-tab-fringe";
+
+/** A fringe cut by the fold doesn't count: the bar stays until the pair is whole. */
+const FULLY_VISIBLE = 0.98;
 
 /**
  * Mobile bottom bar with both primary actions, so the two doors stay reachable
@@ -24,12 +30,12 @@ export function StickyDoors() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target);
+          if (entry.intersectionRatio >= FULLY_VISIBLE) visible.add(entry.target);
           else visible.delete(entry.target);
         }
         setFringeVisible(visible.size > 0);
       },
-      { rootMargin: "0px 0px -40px 0px" },
+      { rootMargin: "0px 0px -40px 0px", threshold: [0, FULLY_VISIBLE, 1] },
     );
     targets.forEach((t) => observer.observe(t));
     return () => observer.disconnect();
