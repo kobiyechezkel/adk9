@@ -41,16 +41,36 @@ test("both primary actions are reachable with the menu closed", async ({ page })
   }
 });
 
-test("header gains its scroll state after 100px and loses it at the top", async ({ page }) => {
+test("from lg the header morphs into an inset bar once scrolled, and back at the top", async ({ page }) => {
   await page.goto("/");
   const root = page.locator("html");
+  const header = page.locator("header");
+  const box = () => header.evaluate((e) => ({ w: e.getBoundingClientRect().width, top: e.getBoundingClientRect().top }));
+  const vw = page.viewportSize()!.width;
   await expect(root).not.toHaveAttribute("data-scrolled", /.*/);
-  const barHeight = await page.locator("header").evaluate((e) => e.getBoundingClientRect().height);
+  expect((await box()).w).toBe(vw);
+
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
   await expect(root).toHaveAttribute("data-scrolled", "");
-  expect(await page.locator("header").evaluate((e) => e.getBoundingClientRect().height)).toBe(barHeight);
+  // Glass once scrolled: the bar blurs what is behind it.
+  await expect.poll(() => header.evaluate((e) => getComputedStyle(e).backdropFilter)).not.toBe("none");
+  if (vw >= 1024) {
+    // Inset: narrower than the viewport, lifted off the top edge. Wait out the 220ms transition.
+    await expect.poll(async () => (await box()).w).toBeLessThan(vw);
+    await expect.poll(async () => (await box()).top).toBeGreaterThanOrEqual(16);
+    if (isDesktop(page)) {
+      await expect(page.getByTestId("header-cta")).toBeVisible();
+      await expect(page.getByTestId("header-courses")).toBeVisible();
+    }
+  } else {
+    // Mobile keeps the full-width bar.
+    expect((await box()).w).toBe(vw);
+  }
+
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(root).not.toHaveAttribute("data-scrolled", /.*/);
+  await expect.poll(async () => (await box()).w).toBe(vw);
+  await expect.poll(() => header.evaluate((e) => getComputedStyle(e).backdropFilter)).toBe("none");
 });
 
 test("sticky bar steps aside over on-page tabs and while the drawer is open", async ({ page }) => {
@@ -102,6 +122,8 @@ test("mobile drawer opens and closes with Escape, returning focus", async ({ pag
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("button", { name: "פתיחת תפריט" })).toBeFocused();
+  // Closed, the drawer's links are out of the tab order (visibility, not just opacity).
+  await expect(drawer.getByRole("link", { name: "קורס גורים" })).toHaveCount(0);
 });
 
 test("articles and stories stay out of the nav until content is published", async ({ page }) => {

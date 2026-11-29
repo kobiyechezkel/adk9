@@ -17,8 +17,8 @@ export async function SiteHeader() {
   const items = getNavItems({ ...flags, launch: siteConfig.launch });
 
   return (
-    <header className="on-wall site-header sticky top-0 z-30 border-b border-white/10">
-      <Container className="relative flex h-16 items-center gap-6">
+    <header className="on-wall site-header sticky top-0 z-30 border border-transparent">
+      <Container className="site-header-bar relative flex items-center gap-6">
         <Logo />
         <NavMenu
           items={items}

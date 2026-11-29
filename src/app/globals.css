@@ -179,21 +179,86 @@ button{
   }
 }
 
-/* Header scroll state: a layer under the bar's content that adds a brighter bottom
-   border and a soft shadow once the page has scrolled (HeaderScrollState sets
-   html[data-scrolled]). Only its opacity changes, so the bar never changes size. */
-.site-header::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -1px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.28);
-  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease-out;
+/* Header: a full-width wall bar at rest. From lg, once the page has scrolled
+   (HeaderScrollState sets html[data-scrolled]) it becomes an inset bar with small
+   rounded corners and a hairline border: no shadow and no blur, because only paper
+   lifts off the wall. Header 2 (21st.dev) is the reference for the motion. */
+.site-header {
+  width: 100%;
+  margin-inline: auto;
+  border-bottom-color: rgb(255 255 255 / 0.1);
 }
-html[data-scrolled] .site-header::before {
-  opacity: 1;
+.site-header-bar {
+  height: 4rem;
+}
+/* Once scrolled, at every width, the bar turns to glass: a slightly brighter warm
+   near-black at 80% with a blur, so the page reads faintly through it. It is the one
+   translucent surface; the wall stays opaque everywhere else. */
+.site-header {
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-scrolled] .site-header {
+  background: #2a1418;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html[data-scrolled] .site-header {
+    background: rgb(42 20 24 / 0.8);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+  }
+}
+@media (min-width: 64rem) {
+  .site-header,
+  .site-header-bar {
+    transition-property: top, width, border-radius, border-color, height, background-color, backdrop-filter;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  html[data-scrolled] .site-header {
+    top: 1rem;
+    width: min(100% - 2rem, 62rem);
+    border-radius: 3px;
+    border-color: rgb(255 255 255 / 0.22);
+  }
+  html[data-scrolled] .site-header-bar {
+    height: 3.25rem;
+  }
+}
+
+/* Menu button: a burger whose top bar curls into an X (after Header 2). */
+.menu-toggle,
+.menu-toggle-path {
+  transition: transform 300ms ease-in-out, stroke-dasharray 300ms ease-in-out, stroke-dashoffset 300ms ease-in-out;
+}
+.menu-toggle[data-open="true"] {
+  transform: rotate(-45deg);
+}
+.menu-toggle-path {
+  stroke-dasharray: 12 63;
+}
+.menu-toggle[data-open="true"] .menu-toggle-path {
+  stroke-dasharray: 20 300;
+  stroke-dashoffset: -32.42px;
+}
+
+/* Drawer: stays mounted so it can scale and fade out; visibility keeps it out of
+   the tab order and the accessibility tree while closed. */
+.nav-drawer {
+  transform-origin: top;
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 200ms;
+}
+.nav-drawer[data-open="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+}
+.nav-drawer[data-open="true"] {
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 html {
@@ -214,8 +279,12 @@ html {
   .stamp-drop {
     animation: fade-in 200ms ease-out 280ms both;
   }
-  .site-header::before {
-    transition: none;
+  .site-header,
+  .site-header-bar,
+  .menu-toggle,
+  .menu-toggle-path,
+  .nav-drawer {
+    transition: none !important;
   }
   [data-pin="in"] {
     animation: fade-in 200ms ease-out both;

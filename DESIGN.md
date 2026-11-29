@@ -229,6 +229,9 @@ A fixed three-tier notice: problem hook, course name, then what you get. As a ro
 - **Dropdown panels and drawer:** paper panels with the pinned-sheet shadow and ink links. Link hover is paper shade.
 - **Behaviour:** Escape closes the innermost menu and returns focus to its trigger. A click outside closes everything.
 - **Mobile:** the drawer drops below the 64px header and scrolls inside the viewport height.
+- **Scroll morph (lg and up):** past 10px of scroll the full-width bar becomes an inset bar, 16px from the top, at most 62rem wide, with 3px corners, a hairline white border at 22% and a 52px height (64px at rest). It takes 220ms on the site's ease-out and the page shifts up 12px once. There is no shadow, because only paper lifts off the wall. Mobile keeps the full-width bar. Reference: 21st.dev Header 2.
+- **Glass when scrolled (all widths):** the bar's fill changes from the opaque wall to a slightly brighter warm near-black, `#2a1418` at 80%, with a 14px blur and 1.2 saturation, over 220ms. Over a white section, white text on it stays above 4.5:1. It is the one translucent surface; the wall stays opaque everywhere else. Browsers without `backdrop-filter` get an opaque `#2a1418`.
+- **Menu button and drawer:** the burger curls into an X over 300ms. The drawer scales from 95% and fades over 200ms, and stays out of the tab order while closed. Reduced motion makes every one of these changes instant.
 
 ### Rubber Stamp
 The logo-red stamp described in Shapes, carrying two lines: the numeral in Assistant 800 (Karantina's hooked 7 reads as a Hebrew ד or ר) and the label in Karantina. It holds confirmed facts only (currently, 7 years). In the hero it sits over the corner of the photo slot.

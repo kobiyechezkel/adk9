@@ -136,8 +136,8 @@ export function NavMenu({ items, authLinks, cta }: Props) {
       <nav
         id="nav-drawer"
         aria-label="ניווט ראשי"
-        hidden={!drawerOpen}
-        className="absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-background text-foreground shadow-sheet [--focus-ring:var(--color-focus)] lg:hidden"
+        data-open={drawerOpen}
+        className="nav-drawer absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-background text-foreground shadow-sheet [--focus-ring:var(--color-focus)] lg:hidden"
       >
         <ul className="mx-auto flex max-w-site flex-col gap-1 px-4 py-4">
           {items.map((item) =>
@@ -188,14 +188,25 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
+/** Burger that curls into an X: the top bar's dash pattern changes, the icon turns -45deg. */
 function MenuIcon({ open }: { open: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6">
-      {open ? (
-        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" />
-      ) : (
-        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" />
-      )}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      data-open={open}
+      className="menu-toggle size-6"
+    >
+      <path
+        className="menu-toggle-path"
+        d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
+      />
+      <path d="M7 16 27 16" />
     </svg>
   );
 }
