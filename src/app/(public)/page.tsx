@@ -63,7 +63,7 @@ export default function Home() {
               {/* Portrait source (3:4). 5:3, then 3:2 at lg, positioned at 22%: Kobi's hair and
                   the dog's ear tips stay in at the top, and the dog's face sits clear of the stamp
                   (a shallower 2:1 frame drops the face into the stamp's corner). */}
-              <div className="relative aspect-[5/3] w-full overflow-hidden bg-surface lg:aspect-[3/2]">
+              <div className="relative aspect-[5/3] w-full overflow-hidden bg-surface lg:aspect-auto lg:h-[clamp(15rem,36svh,26rem)]">
                 <Image
                   src={c.hero.imageSrc}
                   alt={c.hero.imageAlt}
@@ -81,7 +81,7 @@ export default function Home() {
                 starts below the stamp instead, so it keeps its full width. */}
             <h1
               id="hero-title"
-              className={`${display} mt-5 pe-24 text-[clamp(3.25rem,1.4rem+5vw,6rem)] sm:pe-28 lg:mt-9 lg:pe-0`}
+              className={`${display} mt-5 pe-24 text-[clamp(3.25rem,1.4rem+5vw,6rem)] sm:pe-28 lg:mt-8 lg:pe-0 lg:text-[clamp(3.5rem,2rem+2.4vw,5rem)]`}
             >
               {c.hero.titleStart} <span className="text-brand">{c.hero.titleKey}</span>.
             </h1>
@@ -103,9 +103,9 @@ export default function Home() {
               </div>
             </Sheet>
 
-            {/* The puppy notice sits low enough on large screens that the fold cuts it and invites the scroll. */}
+            {/* The puppy notice hangs below the free-trial sheet; the hero sheet is height-capped so its tabs stay in the first viewport. */}
             {puppy && (
-              <Sheet tilt={-0.8} className="overflow-hidden lg:ms-10 lg:mt-[max(2rem,calc(100svh_-_39rem))]">
+              <Sheet tilt={-0.8} className="overflow-hidden lg:ms-10">
                 <div className="border-b-2 border-foreground bg-surface px-6 py-3">
                   <p className={`${display} text-hook text-brand`}>{puppy.hook}</p>
                 </div>
