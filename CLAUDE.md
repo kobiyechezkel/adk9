@@ -11,6 +11,7 @@ The source of truth for scope and order is `CLAUDE-IMPLEMENTATION-PLAN.md` (Hebr
 Workflow from the plan:
 - Work one sprint at a time. At the start of a session, check what is already implemented. Don't assume the plan's checkboxes are current.
 - At the end, report what works, which checks were run and what comes next.
+- **Use the Impeccable skill (`/impeccable <command>`) for any UX/UI work**: building, critiquing, polishing, animating, laying out or optimizing a screen or component. Read `PRODUCT.md`, `DESIGN.md` and the surface brief in `.impeccable/surfaces/` first, keep the notice-board design guideline, and record visual changes in `DESIGN.md`. This is Orel's standing instruction.
 - Sprints 1–7 are shared by both packages. The **puppy-course launch** goes from 7 straight to 10. The **full launch** also does 8 (four courses + quizzes) and 9 (subscriptions).
 - When a material or approval from Kobi/Orel is missing, record the open decision (who approves it, which sprint needs it) and keep going on tasks that don't depend on it. Don't publish real content before it is approved.
 
