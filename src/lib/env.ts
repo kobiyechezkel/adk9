@@ -6,7 +6,7 @@ export type SupabasePublicEnv = { url: string; anonKey: string };
 export function readSupabasePublicEnv(
   env: { url?: string; anonKey?: string } = {
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    anonKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   },
 ): SupabasePublicEnv | null {
   const url = env.url?.trim();
@@ -20,7 +20,7 @@ export function requireSupabasePublicEnv(): SupabasePublicEnv {
   const env = readSupabasePublicEnv();
   if (!env) {
     throw new Error(
-      "Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local (see .env.example).",
+      "Supabase is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local (see .env.example).",
     );
   }
   return env;
