@@ -7,8 +7,8 @@ const PAGES = [
   { path: "/login", title: "התחברות", fields: ["אימייל", "סיסמה"], submit: "להתחברות" },
   { path: "/register", title: "הרשמה", fields: ["שם מלא", "אימייל", "סיסמה"], submit: "ליצירת החשבון" },
   { path: "/forgot-password", title: "איפוס סיסמה", fields: ["אימייל"], submit: "לשליחת קישור" },
-  { path: "/reset-password", title: "סיסמה חדשה", fields: ["סיסמה חדשה", "שוב את הסיסמה החדשה"], submit: "לשמירת הסיסמה" },
 ];
+// /reset-password needs the session that the email link creates; its form is covered by the real-flow check.
 
 for (const p of PAGES) {
   test(`${p.path} shows one titled sheet with labelled fields and no overflow`, async ({ page }) => {
@@ -27,6 +27,29 @@ test("an empty login explains what is missing, field by field", async ({ page })
   await expect(page.getByText("צריך כתובת אימייל תקינה")).toBeVisible();
   await expect(page.getByText("צריך סיסמה")).toBeVisible();
   await expect(page.getByLabel("אימייל", { exact: true })).toHaveAttribute("aria-invalid", "true");
+});
+
+test("after a failed submit by keyboard, focus lands on the first invalid field", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("אימייל", { exact: true }).fill("someone@example.com");
+  await page.getByRole("button", { name: "ליצירת החשבון" }).focus();
+  await page.keyboard.press("Enter");
+  // The name is missing, so focus goes there (not to <body>), and the field reads its error.
+  await expect(page.getByLabel("שם מלא")).toBeFocused();
+  await expect(page.getByLabel("שם מלא")).toHaveAccessibleDescription(/צריך שם מלא/);
+});
+
+test("the submit button is never disabled, so it keeps focus while the request runs", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "להתחברות" })).not.toHaveAttribute("disabled", /.*/);
+});
+
+test("/reset-password without the email link's session explains itself instead of showing a form", async ({ page }) => {
+  await page.goto("/reset-password");
+  await expect(page.getByRole("heading", { level: 1, name: "סיסמה חדשה" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "הקישור לאיפוס הסיסמה פג" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "לבקשת קישור חדש" })).toHaveAttribute("href", "/forgot-password");
+  await expect(page.getByLabel("סיסמה חדשה", { exact: true })).toHaveCount(0);
 });
 
 test("register without consent keeps what was typed and asks for consent", async ({ page }) => {

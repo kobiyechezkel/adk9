@@ -1,14 +1,15 @@
 "use client";
 
 import { Suspense, useActionState } from "react";
-import { Field, FormMessage, NextInput, QueryNotice, SubmitButton } from "@/components/auth/form-parts";
+import { Field, FormMessage, NextInput, QueryNotice, SubmitButton, useFocusFirstInvalid } from "@/components/auth/form-parts";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { signIn, type AuthFormState } from "../actions";
 
 export function LoginForm() {
   const [state, action] = useActionState(signIn, {} as AuthFormState);
+  const formRef = useFocusFirstInvalid(state);
   return (
-    <form action={action} noValidate className="mt-7 space-y-6">
+    <form ref={formRef} action={action} noValidate className="mt-7 space-y-6">
       <Suspense fallback={null}>
         <NextInput />
         <QueryNotice />

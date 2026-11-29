@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { Suspense, useActionState, useId } from "react";
-import { Field, FieldError, FormMessage, NextInput, SubmitButton } from "@/components/auth/form-parts";
+import { Field, FieldError, FormMessage, NextInput, SubmitButton, useFocusFirstInvalid } from "@/components/auth/form-parts";
 import { signUp, type AuthFormState } from "../actions";
 
 export function RegisterForm() {
   const [state, action] = useActionState(signUp, {} as AuthFormState);
+  const formRef = useFocusFirstInvalid(state);
   const consentId = useId();
 
   if (state.notice) {
@@ -18,7 +19,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form action={action} noValidate className="mt-7 space-y-6">
+    <form ref={formRef} action={action} noValidate className="mt-7 space-y-6">
       <Suspense fallback={null}>
         <NextInput />
       </Suspense>

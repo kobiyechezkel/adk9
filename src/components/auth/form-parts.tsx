@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { buttonClasses } from "@/components/ui/button-link";
@@ -80,13 +80,36 @@ export function FieldError({ id, children }: { id: string; children: ReactNode }
 }
 
 /** The one action on the sheet. Disabled while the request runs, which also stops double submits. */
+/**
+ * The one action on the sheet. While the request runs it stays focusable (aria-disabled, not disabled,
+ * which would drop keyboard focus to <body>) and swallows repeat presses, so nothing submits twice.
+ */
 export function SubmitButton({ children }: { children: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={buttonClasses("primary", "md", "w-full disabled:cursor-wait disabled:opacity-70")}>
+    <button
+      type="submit"
+      aria-disabled={pending || undefined}
+      onClick={(e) => {
+        if (pending) e.preventDefault();
+      }}
+      className={buttonClasses("primary", "md", "w-full aria-disabled:cursor-wait aria-disabled:opacity-70")}
+    >
       {pending ? "רגע…" : children}
     </button>
   );
+}
+
+/**
+ * After a failed submit, move focus to the first invalid field so keyboard users land on it and
+ * screen readers read its error (through aria-describedby). Runs once per action result.
+ */
+export function useFocusFirstInvalid(result: unknown) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [result]);
+  return formRef;
 }
 
 /** A message for the whole form: an error with a reason, or a confirmation. Never colour alone. */

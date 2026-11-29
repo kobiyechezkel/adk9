@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, FormMessage, SubmitButton } from "@/components/auth/form-parts";
+import { Field, FormMessage, SubmitButton, useFocusFirstInvalid } from "@/components/auth/form-parts";
 import { updatePassword, type AuthFormState } from "../actions";
 
 export function ResetForm() {
   const [state, action] = useActionState(updatePassword, {} as AuthFormState);
+  const formRef = useFocusFirstInvalid(state);
   return (
-    <form action={action} noValidate className="mt-7 space-y-6">
+    <form ref={formRef} action={action} noValidate className="mt-7 space-y-6">
       {state.error && <FormMessage tone="error">{state.error}</FormMessage>}
       <Field
         label="סיסמה חדשה"
