@@ -106,8 +106,8 @@ export default function Home() {
             {/* The puppy notice sits low enough on large screens that the fold cuts it and invites the scroll. */}
             {puppy && (
               <Sheet tilt={-0.8} className="overflow-hidden lg:ms-10 lg:mt-[max(2rem,calc(100svh_-_39rem))]">
-                <div className="bg-brand px-6 py-3">
-                  <p className={`${display} text-hook text-white`}>{puppy.hook}</p>
+                <div className="border-b-2 border-foreground bg-surface px-6 py-3">
+                  <p className={`${display} text-hook text-brand`}>{puppy.hook}</p>
                 </div>
                 <div className="p-6">
                   <p className={`${display} text-title`}>{puppy.name}</p>

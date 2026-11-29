@@ -1,6 +1,6 @@
 ---
 name: אלפא דוג (Alpha Dog)
-description: Kobi's trainer notice pinned to a deep red neighbourhood board, with two equal tear-off tabs for the two ways to work with him.
+description: Kobi's trainer notice pinned to a near-black ink neighbourhood board, with two equal tear-off tabs for the two ways to work with him.
 colors:
   paper: "#ffffff"
   ink: "#1c1215"
@@ -9,7 +9,7 @@ colors:
   perforation-line: "#d9cfd2"
   brand: "#96010b"
   brand-deep: "#7a0109"
-  wall: "#3d0a0e"
+  wall: "#190b0e"
   wall-ink: "#ebc9cf"
   tape: "#ece3e6"
 typography:
@@ -98,7 +98,7 @@ components:
 
 **Creative North Star: "The Neighbourhood Notice Board"**
 
-Kobi arrives as a trainer's notice pinned to a neighbourhood board and talks straight to the owner. The field is a deep red wall: header, hero, the two-doors band, the closing band and the footer all sit on it. Flat white printed sheets are taped to that wall, printed in two inks, near-black ink and logo red. The two primary actions are the tear-off tabs hanging from a perforated fringe at the foot of a sheet. They sit side by side, at the same size and fill.
+Kobi arrives as a trainer's notice pinned to a neighbourhood board and talks straight to the owner. The field is a near-black ink wall (a hint of red): header, hero, the two-doors band, the closing band and the footer all sit on it. Flat white printed sheets are taped to that wall, printed in two inks, near-black ink and logo red. The two primary actions are the tear-off tabs hanging from a perforated fringe at the foot of a sheet. They sit side by side, at the same size and fill.
 
 Between wall bands, the page goes back to plain paper. A letter from Kobi and the course list are set straight on white, with heavy ink rules and no props. The system is mostly flat. Depth comes only from sheets lifting off the wall. The only prop is one strip of tape per sheet. There are no paper or cork textures and no pushpins. Text-bearing sheets never tilt more than 1deg.
 
@@ -114,10 +114,10 @@ Type works like a printed poster. Karantina 700, a condensed Hebrew poster face,
 
 ## Colors
 
-A two-ink print palette on a single deep red field, with logo red held back for identity marks.
+A two-ink print palette on a single near-black ink field, with logo red held back for identity marks.
 
 ### Primary
-- **Logo Red** (brand): the action color. It fills tear-off tabs and primary buttons, prints the key word in a headline, sets text links and arrow links on paper, colours the band at the top of a course notice, and is used for text selection. Its contrast against paper is 9.1:1.
+- **Logo Red** (brand): the action color. It fills tear-off tabs and primary buttons, prints the key word in a headline, sets text links and arrow links on paper, prints the hook of a course notice, and is used for text selection. Its contrast against paper is 9.1:1.
 - **Pressed Red** (brand-deep): the hover and pressed fill for logo red actions only.
 
 ### Secondary
@@ -134,7 +134,7 @@ A two-ink print palette on a single deep red field, with logo red held back for 
 - **Tape** (tape): the tape strip, at 80% opacity.
 
 ### Named Rules
-**The Logo red Is Action Rule.** A logo red fill means "press here". The fill is reserved for actions (tabs, buttons). The one exception is the band at the top of a course notice, which marks it as the active offer. Logo red text is limited to one key word per headline, sign-offs and links.
+**The Logo red Is Action Rule.** A logo red fill means "press here". The fill is reserved for actions (tabs, buttons). Logo red text is limited to one key word per headline, sign-offs and links.
 
 **The Sinking Fill Rule.** A logo red tab placed directly on the wall disappears into it. On the wall, tabs switch to the paper tone (white fill, logo red text).
 
@@ -222,7 +222,7 @@ Bold underlined text (2px decoration, 0.2em offset) with a small chevron pointin
 - **Paper-section box:** a 2px ink border with no shadow and no tape, for content set directly on paper (for example, "what each course includes").
 
 ### Course Notice
-A fixed three-tier notice: problem hook, course name, then what you get. As a row on paper, it uses the hook-and-content grid between 2px ink rules. As a sheet on the wall, the hook sits in a logo red band printed in white Karantina at 2rem.
+A fixed three-tier notice: problem hook, course name, then what you get. As a row on paper, it uses the hook-and-content grid between 2px ink rules. As a sheet on the wall, the hook sits in a paper-shade band under a 2px ink rule, printed in logo red Karantina at 2.25rem.
 
 ### Navigation
 - **On the wall:** white links at 600 weight with 8px x 12px padding. Hover adds a 10% white wash. The menu button is 44px.
@@ -243,7 +243,7 @@ A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is in
 
 ### Do:
 - **Do** show the two primary actions as an equal pair everywhere they appear: the same size, fill and treatment, side by side.
-- **Do** reserve the logo red fill for actions. The only exception is the active offer's hook band on a course notice.
+- **Do** reserve the logo red fill for actions.
 - **Do** switch tabs to the paper tone when they sit directly on the wall.
 - **Do** give every sheet exactly one tape strip and keep text-bearing sheets within ±1deg.
 - **Do** set headings in Karantina 700 at 0.92 line height and reading text in Assistant at 1.125rem / 1.625.
@@ -263,6 +263,6 @@ A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is in
 
 ## Brand update, 2026-11-28
 
-- The brand colour is Kobi's logo red `#96010b` (Orel's decision, replacing bordeaux `#6e1226`). The wall is `#3d0a0e` (16.8:1 with white); wall-ink `#ebc9cf` is 11.0:1 on it. `--color-logo` is now the same token as `--color-brand`.
+- The brand colour is Kobi's logo red `#96010b` (Orel's decision, replacing bordeaux `#6e1226`). The wall is `#190b0e` (19.2:1 with white); wall-ink `#ebc9cf` is 12.6:1 on it. `--color-logo` is now the same token as `--color-brand`.
 - **Logo badge** (`src/components/logo.tsx`): a 44px white paw on a logo-red circle with a 2px white ring, followed by the Karantina wordmark. It is made from `public/alpha-dog/alpha-dog-logo-paw.jpeg` (black paw on white JPEG) with `invert mix-blend-screen`. The vector logo is still pending.
 - **Photos are real** and come from Kobi's assets in `public/alpha-dog/`: the hero uses `kobi-crouching-with-malinois-graffiti-wall.jpeg`; the "נעים להכיר" letter uses `kobi-hugging-dog-park-selfie.jpeg`. Prong-collar photos and the one showing Kobi's phone number are not used.

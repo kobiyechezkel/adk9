@@ -2,7 +2,7 @@
 
 /*
  * Alpha Dog design tokens: "neighbourhood notice board" direction
- * (.impeccable/surfaces/src-app-public-page-tsx.md). A deep wall carries
+ * (.impeccable/surfaces/src-app-public-page-tsx.md). A near-black ink wall carries
  * white printed sheets in two inks. The brand fill (logo red #96010B) is reserved
  * for actions. The logo arrived as a JPEG; the vector is still pending
  * (docs/decisions.md #2).
@@ -26,8 +26,8 @@
   --color-logo: var(--color-brand);
 
   /* The wall */
-  --color-wall: #3d0a0e; /* 16.8:1 with white */
-  --color-wall-ink: #ebc9cf; /* secondary text on the wall, 11.0:1 */
+  --color-wall: #190b0e; /* near-black ink with a hint of red, 19.2:1 with white */
+  --color-wall-ink: #ebc9cf; /* secondary text on the wall, 12.6:1 */
 
   --color-focus: #1c1215;
 

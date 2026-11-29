@@ -12,7 +12,7 @@ Open decisions and materials. Each row: who approves it and which sprint is bloc
 | 3 | Business details (legal name, business number, phone, email, address) | Kobi | S2 (footer/contact), S7 (documents) | Open |
 | 4 | Course prices (ILS) per course | Kobi | S4 | Open |
 | 5 | Sample lesson (video + text + files) | Kobi | S4 | Open |
-| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | ✅ Orel 2026-11-26: "neighbourhood notice board", colour changed to logo red #96010B per Orel on 2026-11-28 (was bordeaux #6E1226), Karantina + Assistant ([DESIGN.md](../DESIGN.md)). Kobi still to see it. |
+| 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | ✅ Orel 2026-11-26: "neighbourhood notice board", colour changed to logo red #96010B per Orel on 2026-11-28 (was bordeaux #6E1226), Karantina + Assistant ([DESIGN.md](../DESIGN.md)). Wall darkened to near-black ink #190B0E on 2026-11-29 (agreed by Orel in critique #3). Kobi still to see it. |
 | 7 | Approved student stories (text, photo, consent to publish) | Kobi | S2 / S4 | Open |
 | 8 | Hosted Supabase project (owned by Kobi's account) + keys | Orel | S3 | Open, deferred to S3 |
 | 9 | Lead retention period | Kobi | S5 | Open |
