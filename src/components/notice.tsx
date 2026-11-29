@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { coursesCta, primaryCta, type NavLink } from "@/config/site";
 
 /**
@@ -12,6 +12,7 @@ export function Sheet({
   className = "",
   tilt = 0,
   tape = true,
+  pin = false,
   as: Tag = "div",
 }: {
   children: ReactNode;
@@ -19,12 +20,15 @@ export function Sheet({
   /** Degrees. Keep within ±1 on sheets that carry text. */
   tilt?: number;
   tape?: boolean;
+  /** Pin onto the wall the first time it scrolls into view (PinOnScroll). Leave off above the fold. */
+  pin?: boolean;
   as?: "div" | "article" | "li";
 }) {
   return (
     <Tag
       className={`relative rounded-sheet bg-background text-foreground shadow-sheet [--focus-ring:var(--color-focus)] ${className}`}
-      style={tilt ? { rotate: `${tilt}deg` } : undefined}
+      style={tilt ? { rotate: `${tilt}deg`, "--tilt": `${tilt}deg` } as CSSProperties : undefined}
+      {...(pin ? { "data-pin": "" } : {})}
     >
       {tape && <Tape />}
       {children}
@@ -124,7 +128,7 @@ export function TabIcon({ kind, className = "size-6 shrink-0" }: { kind: TabKind
 export function Stamp({ lines, className = "" }: { lines: [string, string]; className?: string }) {
   return (
     <p
-      className={`flex size-24 -rotate-[8deg] flex-col items-center justify-center rounded-full border-[3px] border-logo text-center font-display leading-[0.85] text-logo outline-2 outline-offset-[3px] outline-logo outline-dashed ${className}`}
+      className={`stamp-drop flex size-24 -rotate-[8deg] flex-col items-center justify-center rounded-full border-[3px] border-logo text-center font-display leading-[0.85] text-logo outline-2 outline-offset-[3px] outline-logo outline-dashed ${className}`}
     >
       {/* The numeral is Assistant 800: Karantina's hooked 7 reads as a Hebrew ד/ר. */}
       <span className="font-sans text-4xl leading-none font-extrabold">{lines[0]}</span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PinOnScroll } from "@/components/pin-on-scroll";
 import { Sheet, Stamp, TabFringe, TearTab } from "@/components/notice";
 import { HERO_TABS_ID } from "@/components/sticky-doors";
 import Image from "next/image";
@@ -54,6 +55,7 @@ export default function Home() {
   return (
     <>
       <ReturningStudentShortcut />
+      <PinOnScroll />
 
       {/* The board: Kobi's notice, the free-trial half-sheet and the puppy course. */}
       <section aria-labelledby="hero-title" className="on-wall">
@@ -93,7 +95,7 @@ export default function Home() {
           </Sheet>
 
           <div className="grid gap-12 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:gap-16 lg:pt-6">
-            <Sheet tilt={1} className="p-6 lg:me-6">
+            <Sheet pin tilt={1} className="p-6 lg:me-6">
               <p className={`${display} text-board`}>
                 {c.freeNote.title} <span className="text-brand">{c.freeNote.titleKey}</span>
               </p>
@@ -105,7 +107,7 @@ export default function Home() {
 
             {/* The puppy notice hangs below the free-trial sheet; the hero sheet is height-capped so its tabs stay in the first viewport. */}
             {puppy && (
-              <Sheet tilt={-0.8} className="overflow-hidden lg:ms-10">
+              <Sheet pin tilt={-0.8} className="overflow-hidden lg:ms-10">
                 <div className="border-b-2 border-foreground bg-surface px-6 py-3">
                   <p className={`${display} text-hook text-brand`}>{puppy.hook}</p>
                 </div>
@@ -164,7 +166,7 @@ export default function Home() {
                 ["courses", c.doors.courses, -0.6],
               ] as const
             ).map(([kind, door, tilt]) => (
-              <Sheet as="li" key={kind} tilt={tilt} className="flex flex-col px-6 pt-8 sm:px-8">
+              <Sheet pin as="li" key={kind} tilt={tilt} className="flex flex-col px-6 pt-8 sm:px-8">
                 <h3 className={`${display} text-door`}>{door.title}</h3>
                 <p className="mt-3 mb-8 max-w-[48ch] text-lg leading-relaxed text-muted">{door.body}</p>
                 {/* A single door, not a pair: it must not retract the sticky bar, or mobile would show one action without the other. */}
@@ -225,7 +227,7 @@ export default function Home() {
             </h2>
             <ul className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {approvedStories.slice(0, 3).map((story, i) => (
-                <Sheet as="li" key={story.id} tilt={i % 2 ? -0.6 : 0.6} className="p-6">
+                <Sheet pin as="li" key={story.id} tilt={i % 2 ? -0.6 : 0.6} className="p-6">
                   <blockquote className="text-lg leading-relaxed">{story.quote}</blockquote>
                   <p className="mt-4 font-bold">
                     {story.name} ו{story.dogName}
@@ -243,7 +245,7 @@ export default function Home() {
       {/* Closing notice. */}
       <section aria-labelledby="closing-title" className="on-wall py-20 sm:py-24">
         <Container>
-          <Sheet className="mx-auto max-w-2xl px-5 pt-10 text-center sm:px-10">
+          <Sheet pin className="mx-auto max-w-2xl px-5 pt-10 text-center sm:px-10">
             <h2 id="closing-title" className={sectionHeading}>
               {c.closing.title}
             </h2>
