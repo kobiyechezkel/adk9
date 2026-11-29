@@ -24,7 +24,7 @@ export async function createSupabaseServerClient() {
           }
         } catch {
           // Called from a Server Component, where cookies are read-only.
-          // Session refresh will be handled by the proxy (Sprint 3).
+          // The proxy (src/proxy.ts) refreshes the session and writes the cookies instead.
         }
       },
     },
