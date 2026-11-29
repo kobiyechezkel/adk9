@@ -41,6 +41,18 @@ test("both primary actions are reachable with the menu closed", async ({ page })
   }
 });
 
+test("header gains its scroll state after 100px and loses it at the top", async ({ page }) => {
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).not.toHaveAttribute("data-scrolled", /.*/);
+  const barHeight = await page.locator("header").evaluate((e) => e.getBoundingClientRect().height);
+  await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+  await expect(root).toHaveAttribute("data-scrolled", "");
+  expect(await page.locator("header").evaluate((e) => e.getBoundingClientRect().height)).toBe(barHeight);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(root).not.toHaveAttribute("data-scrolled", /.*/);
+});
+
 test("sticky bar steps aside over on-page tabs and while the drawer is open", async ({ page }) => {
   test.skip(isDesktop(page), "mobile only");
   await page.goto("/");

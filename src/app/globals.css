@@ -179,6 +179,23 @@ button{
   }
 }
 
+/* Header scroll state: a layer under the bar's content that adds a brighter bottom
+   border and a soft shadow once the page has scrolled (HeaderScrollState sets
+   html[data-scrolled]). Only its opacity changes, so the bar never changes size. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.28);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+html[data-scrolled] .site-header::before {
+  opacity: 1;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem; /* keep anchor targets below the sticky header */
@@ -196,6 +213,9 @@ html {
   }
   .stamp-drop {
     animation: fade-in 200ms ease-out 280ms both;
+  }
+  .site-header::before {
+    transition: none;
   }
   [data-pin="in"] {
     animation: fade-in 200ms ease-out both;
