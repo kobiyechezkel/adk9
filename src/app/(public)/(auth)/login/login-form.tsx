@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { Suspense, useActionState } from "react";
 import { Field, FormMessage, NextInput, QueryNotice, SubmitButton } from "@/components/auth/form-parts";
+import { ArrowLink } from "@/components/ui/arrow-link";
 import { signIn, type AuthFormState } from "../actions";
 
 export function LoginForm() {
@@ -17,9 +17,9 @@ export function LoginForm() {
       <Field label="אימייל" name="email" type="email" autoComplete="email" defaultValue={state.values?.email} error={state.fieldErrors?.email} />
       <div>
         <Field label="סיסמה" name="password" type="password" autoComplete="current-password" error={state.fieldErrors?.password} />
-        <Link href="/forgot-password" className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-muted underline decoration-1 hover:text-foreground">
-          שכחתי סיסמה
-        </Link>
+        <div className="mt-1">
+          <ArrowLink href="/forgot-password">שכחתי סיסמה</ArrowLink>
+        </div>
       </div>
       <SubmitButton>להתחברות</SubmitButton>
     </form>

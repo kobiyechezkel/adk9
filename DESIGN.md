@@ -233,6 +233,20 @@ A fixed three-tier notice: problem hook, course name, then what you get. As a ro
 - **Glass when scrolled (all widths):** the bar's fill changes from the opaque wall to a slightly brighter warm near-black, `#2a1418` at 80%, with a 14px blur and 1.2 saturation, over 220ms. Over a white section, white text on it stays above 4.5:1. It is the one translucent surface; the wall stays opaque everywhere else. Browsers without `backdrop-filter` get an opaque `#2a1418`.
 - **Menu button and drawer:** the burger curls into an X over 300ms. The drawer scales from 95% and fades over 200ms, and stays out of the tab order while closed. Reduced motion makes every one of these changes instant.
 
+- **Account links (header):** guests see הרשמה and התחברות; a signed-in student sees הלמידה שלי and החשבון שלי; an admin sees ניהול and החשבון שלי. They read the session inside a Suspense boundary, with the guest links as the fallback, so the header stays in the static shell.
+
+### Auth Sheet
+One white sheet with one tape strip, no tilt, centred on the wall at up to 28rem (nearly full width on a phone), alone on the wall. Inside: a Karantina title at about 3-3.75rem and one muted line, then the fields, one full-width logo-red primary button, and below a hairline the other way in as an arrow link.
+
+### Form Field
+A label above (Assistant 600, 1.0625rem), then the input on a 2px rule with no box: secondary ink at rest (7:1 on paper, so the field boundary passes 3:1), ink on focus, logo red when invalid. 48px tall, 18px text. A hint sits below in muted text; an error sits below in logo red with a circled-exclamation icon and a written reason, linked through `aria-describedby`. Email inputs are LTR and end-aligned; password inputs carry a הצגה / הסתרה toggle with `aria-pressed`.
+
+### Form Message
+A whole-form message in a full 2px border, square corners, never a side bar: logo red with `role="alert"` for errors, ink with `role="status"` for confirmations.
+
+### Area Page
+Signed-in pages (/learn, /account, /admin and its sections) on plain paper: a Karantina title in the static shell, then a 62ch column read behind a Suspense boundary. Lists use the course-row rules: 2px ink at the top and bottom, hairlines between rows, a logo-red chevron on rows that are links. The admin menu is a paper-shade bar under the header, on one row that scrolls sideways on a phone, with צפה באתר kept at its end.
+
 ### Rubber Stamp
 The logo-red stamp described in Shapes, carrying two lines: the numeral in Assistant 800 (Karantina's hooked 7 reads as a Hebrew ד or ר) and the label in Karantina. It holds confirmed facts only (currently, 7 years). In the hero it sits over the corner of the photo slot.
 
@@ -252,7 +266,8 @@ A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is in
 - **Do** set headings in Karantina 700 at 0.92 line height and reading text in Assistant at 1.125rem / 1.625.
 - **Do** route focus colour through `--focus-ring`: ink on paper, white on the wall.
 - **Do** use logical (start/end) placement and point directional arrows toward the end of the reading line.
-- **Do** keep operate surfaces (/learn, /admin) on this palette and type, but drop the notice-board props there: no wall-and-sheet staging, tape, tilt, stamps or perforated tab fringes.
+- **Do** keep operate surfaces (/learn, /account, /admin) on this palette and type, but drop the notice-board props there: no wall-and-sheet staging, tape, tilt, stamps or perforated tab fringes. The one exception is the auth sheet (/login, /register, /forgot-password, /reset-password), which Orel pinned as one taped sheet on the wall on 2026-11-29.
+- **Do** keep task screens free of both door pairs: pages marked `data-no-sticky-doors` hide the sticky bottom bar and the header tabs, so nothing covers the form's own action or the admin menu.
 
 ### Don't:
 - **Don't** make one primary action visually louder than the other, or show one without the other.

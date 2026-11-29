@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { authLinks, coursesCta, getNavItems, getPublishedContentFlags, primaryCta, siteConfig } from "@/config/site";
+import { Suspense } from "react";
+import { coursesCta, getNavItems, getPublishedContentFlags, primaryCta, siteConfig } from "@/config/site";
+import { AccountLinks, GuestLinks } from "./account-links";
 import { Logo } from "./logo";
 import { NavMenu } from "./nav-menu";
 import { TabIcon } from "./notice";
@@ -22,7 +24,16 @@ export async function SiteHeader() {
         <Logo />
         <NavMenu
           items={items}
-          authLinks={[authLinks.register, authLinks.login]}
+          account={
+            <Suspense fallback={<GuestLinks variant="wall" />}>
+              <AccountLinks variant="wall" />
+            </Suspense>
+          }
+          drawerAccount={
+            <Suspense fallback={<GuestLinks variant="drawer" />}>
+              <AccountLinks variant="drawer" />
+            </Suspense>
+          }
           cta={
             // Both doors, equal weight, hanging from the bar's bottom edge (below its 1px rule).
             // On mobile the bottom bar carries them instead.

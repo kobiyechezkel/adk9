@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { NavItem, NavLink } from "@/config/site";
+import type { NavItem } from "@/config/site";
 import { TearTab } from "./notice";
 
 type Props = {
   items: NavItem[];
-  authLinks: NavLink[];
+  /** Account links on the wall (desktop): register/login for guests, the signed-in areas otherwise. */
+  account: ReactNode;
+  /** The same links styled for the paper drawer. */
+  drawerAccount: ReactNode;
   /** Always-visible call to action (stays reachable when the menu is closed). */
   cta: ReactNode;
 };
@@ -17,7 +20,7 @@ const linkClass = "rounded-sm px-3 py-2.5 font-semibold hover:bg-surface";
 /** Top-level links set straight on the wall. */
 const wallLinkClass = "rounded-sm px-3 py-2 font-semibold text-white hover:bg-white/10";
 
-export function NavMenu({ items, authLinks, cta }: Props) {
+export function NavMenu({ items, account, drawerAccount, cta }: Props) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -109,15 +112,7 @@ export function NavMenu({ items, authLinks, cta }: Props) {
       </nav>
 
       <div className="flex items-center gap-2 self-stretch">
-        <ul className="hidden items-center gap-1 lg:flex">
-          {authLinks.map((link) => (
-            <li key={link.href}>
-              <Link href={link.href} className={wallLinkClass}>
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="hidden items-center gap-1 lg:flex">{account}</div>
         {cta}
         <button
           type="button"
@@ -162,12 +157,9 @@ export function NavMenu({ items, authLinks, cta }: Props) {
               </li>
             ),
           )}
-          <li className="mt-2 flex gap-2 border-t border-line pt-3">
-            {authLinks.map((link) => (
-              <Link key={link.href} href={link.href} className={linkClass} onClick={closeAll}>
-                {link.label}
-              </Link>
-            ))}
+          {/* Clicking any account link closes the drawer (the click bubbles up from the link). */}
+          <li className="mt-2 flex gap-2 border-t border-line pt-3" onClick={closeAll}>
+            {drawerAccount}
           </li>
           {/* The sticky bar steps aside while the drawer is open, so the two doors live here instead. */}
           <li className="perforation mt-3 flex gap-2 pt-3" onClick={closeAll}>

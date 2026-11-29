@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { PinOnScroll } from "@/components/pin-on-scroll";
 import { Sheet, Stamp, TabFringe, TearTab } from "@/components/notice";
 import { HERO_TABS_ID } from "@/components/sticky-doors";
 import Image from "next/image";
+import { ArrowLink } from "@/components/ui/arrow-link";
 import { Container } from "@/components/ui/layout";
 import { approvedStories, homeContent as c, homeCourses, type CourseNotice } from "@/content/home";
 
@@ -16,23 +16,6 @@ function ReturningStudentShortcut() {
 
 const display = "font-display leading-[0.92] text-balance";
 const sectionHeading = `${display} text-[clamp(2.75rem,1.9rem+3vw,4.5rem)]`;
-
-function ArrowLink({ href, children, onWall = false }: { href: string; children: string; onWall?: boolean }) {
-  return (
-    <Link
-      href={href}
-      className={`group inline-flex min-h-11 items-center gap-1.5 font-bold underline decoration-2 ${
-        onWall ? "text-white" : "text-brand"
-      }`}
-    >
-      {children}
-      {/* Points to the reading direction's end (left in RTL). */}
-      <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 transition-transform group-hover:-translate-x-0.5">
-        <path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    </Link>
-  );
-}
 
 function CourseRow({ course }: { course: CourseNotice }) {
   return (

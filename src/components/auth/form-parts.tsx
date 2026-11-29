@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { ArrowLink } from "@/components/ui/arrow-link";
 import { buttonClasses } from "@/components/ui/button-link";
 
 type FieldProps = {
@@ -16,7 +16,7 @@ type FieldProps = {
   hint?: string;
 };
 
-/** A label above an input that sits on a hairline rule, like a line on a printed form. */
+/** A label above an input that sits on a 2px rule, like a line on a printed form (secondary ink at rest: 7:1, ink on focus). */
 export function Field({ label, name, type = "text", autoComplete, defaultValue, error, hint }: FieldProps) {
   const id = useId();
   const [shown, setShown] = useState(false);
@@ -41,7 +41,7 @@ export function Field({ label, name, type = "text", autoComplete, defaultValue, 
           dir={type === "email" ? "ltr" : undefined}
           inputMode={type === "email" ? "email" : undefined}
           spellCheck={false}
-          className={`block min-h-12 w-full rounded-none border-0 border-b-2 border-line bg-transparent px-0 text-lg transition-colors focus:border-foreground aria-[invalid=true]:border-brand ${
+          className={`block min-h-12 w-full rounded-none border-0 border-b-2 border-muted bg-transparent px-0 text-lg transition-colors focus:border-foreground aria-[invalid=true]:border-brand ${
             type === "email" ? "text-end" : ""
           } ${isPassword ? "pe-20" : ""}`}
         />
@@ -121,9 +121,5 @@ export function SwitchLink({ href, children }: { href: string; children: string 
 }
 
 export function SwitchLinkView({ href, children }: { href: string; children: string }) {
-  return (
-    <Link href={href} className="inline-flex min-h-11 items-center font-bold text-brand underline decoration-2">
-      {children}
-    </Link>
-  );
+  return <ArrowLink href={href}>{children}</ArrowLink>;
 }

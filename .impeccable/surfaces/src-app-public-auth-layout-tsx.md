@@ -15,7 +15,7 @@ Audience: a dog owner on a phone, often arriving from a course or trial link wit
 
 THESIS: signing in is filling in the notice: one white sheet taped to the near-black wall carries the whole task, nothing else on the wall. Refuses the category default of a centered grey card with a logo on a blank page, and the split screen with a stock photo.
 
-OWN-WORLD: near-black wall #190b0e field; one flat white sheet with one strip of tape, no tilt (it carries a form); Karantina 700 title, Assistant body; fields as a label above a hairline ink rule (2px, line colour at rest, ink on focus), no boxed inputs; one full-width logo-red submit; secondary paths as underlined arrow links on paper; errors in logo red with a written reason, never colour alone.
+OWN-WORLD: near-black wall #190b0e field; one flat white sheet with one strip of tape, no tilt (it carries a form); Karantina 700 title, Assistant body; fields as a label above a 2px rule (secondary ink at rest, 7:1 against paper so the field boundary passes WCAG 1.4.11; ink on focus; logo red when invalid), no boxed inputs; one full-width logo-red submit; secondary paths as underlined arrow links on paper; errors in logo red with a written reason, never colour alone.
 
 STORY: the visitor sees which notice this is (title + one line), fills two to four fields, submits once, and lands on their `next` page, or on /learn (/admin for Kobi). If something fails they read why and what to do next on the same sheet.
 

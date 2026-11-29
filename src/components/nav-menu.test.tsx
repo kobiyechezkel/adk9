@@ -9,7 +9,8 @@ function setup() {
   render(
     <NavMenu
       items={getNavItems({ hasArticles: false, hasStories: false, launch: "full" })}
-      authLinks={[{ label: "התחברות", href: "/login" }]}
+      account={<a href="/login">התחברות</a>}
+      drawerAccount={<a href="/login">התחברות</a>}
       cta={<a href="/training-assessment">CTA</a>}
     />,
   );
