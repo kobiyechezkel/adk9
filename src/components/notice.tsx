@@ -126,7 +126,8 @@ export function Stamp({ lines, className = "" }: { lines: [string, string]; clas
     <p
       className={`flex size-24 -rotate-[8deg] flex-col items-center justify-center rounded-full border-[3px] border-logo text-center font-display leading-[0.85] text-logo outline-2 outline-offset-[3px] outline-logo outline-dashed ${className}`}
     >
-      <span className="text-4xl">{lines[0]}</span>
+      {/* The numeral is Assistant 800: Karantina's hooked 7 reads as a Hebrew ד/ר. */}
+      <span className="font-sans text-4xl leading-none font-extrabold">{lines[0]}</span>
       <span className="text-lg">{lines[1]}</span>
     </p>
   );

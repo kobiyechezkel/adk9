@@ -231,7 +231,7 @@ A fixed three-tier notice: problem hook, course name, then what you get. As a ro
 - **Mobile:** the drawer drops below the 64px header and scrolls inside the viewport height.
 
 ### Rubber Stamp
-The logo-red stamp described in Shapes, carrying two lines of Karantina. It holds confirmed facts only (currently, 7 years). In the hero it sits over the corner of the photo slot.
+The logo-red stamp described in Shapes, carrying two lines: the numeral in Assistant 800 (Karantina's hooked 7 reads as a Hebrew ד or ר) and the label in Karantina. It holds confirmed facts only (currently, 7 years). In the hero it sits over the corner of the photo slot.
 
 ### Photo Slot
 The placeholder for an approved photo: a paper-shade field with an inset 1px frame, a camera line icon and a muted label that is also its accessible name. When photos arrive it is replaced by the real image, and the Hebrew alt text is kept.
