@@ -39,6 +39,24 @@ test("after a failed submit by keyboard, focus lands on the first invalid field"
   await expect(page.getByLabel("שם מלא")).toHaveAccessibleDescription(/צריך שם מלא/);
 });
 
+test("a password error replaces its hint instead of repeating it", async ({ page }) => {
+  await page.goto("/register");
+  await expect(page.getByText("לפחות 8 תווים", { exact: true })).toBeVisible();
+  await page.getByLabel("סיסמה", { exact: true }).fill("short");
+  await page.getByRole("button", { name: "ליצירת החשבון" }).click();
+  await expect(page.getByText("הסיסמה צריכה להיות לפחות 8 תווים")).toBeVisible();
+  await expect(page.getByText("לפחות 8 תווים", { exact: true })).toHaveCount(0);
+});
+
+test("the submit button's focus ring is ink from the first frame, not faded in from white", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "להתחברות" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const color = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineColor);
+  expect(color).toBe("rgb(28, 18, 21)");
+});
+
 test("the submit button is never disabled, so it keeps focus while the request runs", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "להתחברות" })).not.toHaveAttribute("disabled", /.*/);

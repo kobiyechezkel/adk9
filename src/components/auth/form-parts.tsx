@@ -21,7 +21,9 @@ export function Field({ label, name, type = "text", autoComplete, defaultValue, 
   const id = useId();
   const [shown, setShown] = useState(false);
   const isPassword = type === "password";
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+  // While an error shows it replaces the hint, so the field does not repeat itself.
+  const showHint = Boolean(hint) && !error;
+  const describedBy = [showHint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
 
   return (
     <div>
@@ -57,7 +59,7 @@ export function Field({ label, name, type = "text", autoComplete, defaultValue, 
           </button>
         )}
       </div>
-      {hint && (
+      {showHint && (
         <p id={`${id}-hint`} className="mt-1.5 text-sm text-muted">
           {hint}
         </p>
