@@ -71,6 +71,11 @@ html[data-drawer-open] .sticky-doors {
   transform: translateY(100%);
   visibility: hidden;
 }
+/* Task screens (auth sheets, signed-in areas) carry neither door pair: the bottom bar would cover the
+   form's own action, and the header tabs would cover the admin menu. */
+html:has([data-no-sticky-doors]) :is(.sticky-doors, .header-doors) {
+  display: none;
+}
 
 a {
   text-underline-offset: 0.2em;

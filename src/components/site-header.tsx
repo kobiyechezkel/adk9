@@ -26,7 +26,7 @@ export async function SiteHeader() {
           cta={
             // Both doors, equal weight, hanging from the bar's bottom edge (below its 1px rule).
             // On mobile the bottom bar carries them instead.
-            <div className="absolute end-4 top-full mt-px hidden gap-1.5 sm:end-6 xl:flex">
+            <div className="header-doors absolute end-4 top-full mt-px hidden gap-1.5 sm:end-6 xl:flex">
               <Link href={primaryCta.href} className={headerTab} data-testid="header-cta">
                 <TabIcon kind="assessment" className="size-5" />
                 {primaryCta.label}

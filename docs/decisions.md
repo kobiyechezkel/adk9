@@ -14,7 +14,7 @@ Open decisions and materials. Each row: who approves it and which sprint is bloc
 | 5 | Sample lesson (video + text + files) | Kobi | S4 | Open |
 | 6 | Design direction: Impeccable + chosen Figma references | Orel + Kobi | S2 | ✅ Orel 2026-11-26: "neighbourhood notice board", colour changed to logo red #96010B per Orel on 2026-11-28 (was bordeaux #6E1226), Karantina + Assistant ([DESIGN.md](../DESIGN.md)). Wall darkened to near-black ink #190B0E on 2026-11-29 (agreed by Orel in critique #3). Kobi still to see it. |
 | 7 | Approved student stories (text, photo, consent to publish) | Kobi | S2 / S4 | Open |
-| 8 | Hosted Supabase project (owned by Kobi's account) + keys | Orel | S3 | Open, deferred to S3 |
+| 8 | Hosted Supabase project (owned by Kobi's account) + keys | Orel | S3 | ✅ 2026-11-29: project `gunhdrzojtwhygdovhna` (ADK9) in Kobi's account, CLI linked, read-only MCP in `.mcp.json`. Auth stays on Supabase Auth (Clerk considered and declined by Orel). |
 | 9 | Lead retention period | Kobi | S5 | Open |
 | 10 | WhatsApp delivery: automatic (provider) vs manual (prefilled link) + target number | Kobi + Orel | S5 | Open |
 | 11 | Free trial: 5 picks per account or per course? Are picks permanent? | Kobi | S6 | Open |
@@ -26,3 +26,4 @@ Open decisions and materials. Each row: who approves it and which sprint is bloc
 | 17 | Quiz questions/answers + feedback policy (when the answer key is shown) | Kobi | S8 | Open |
 | 18 | Subscription rules: course-switch timing, plan change, cancellation, refunds, renewal failure | Kobi | S9 | Open |
 | 19 | Domain + service accounts in Kobi's name | Kobi | S10 | Open |
+| 20 | Email confirmation + a real SMTP sender for auth emails (confirm, reset). Supabase's built-in sender is rate limited and refuses test domains | Orel + Kobi | S10 | Open. Confirmation was found **on** in the dashboard on 2026-11-29 (Orel planned it off for development). Before launch: confirmation on, custom SMTP set, production URL in redirect URLs |

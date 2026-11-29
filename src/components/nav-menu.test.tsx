@@ -45,9 +45,9 @@ describe("NavMenu", () => {
     setup();
     const toggle = screen.getByRole("button", { name: "פתיחת תפריט" });
     fireEvent.click(toggle);
-    expect(document.getElementById("nav-drawer")!.hidden).toBe(false);
+    expect(document.getElementById("nav-drawer")!.dataset.open).toBe("true");
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(document.getElementById("nav-drawer")!.hidden).toBe(true);
+    expect(document.getElementById("nav-drawer")!.dataset.open).toBe("false"); // closed: hidden by visibility in CSS
     expect(document.activeElement).toBe(toggle);
   });
 });
