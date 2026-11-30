@@ -19,7 +19,16 @@ export async function SiteHeader() {
   const items = getNavItems({ ...flags, launch: siteConfig.launch });
 
   return (
-    <header className="on-wall site-header sticky top-0 z-30 border border-transparent">
+    // The header is a fixed-height sticky slot, so its space in the page never changes; only the panel
+    // inside it morphs (globals.css). Changing the slot's height would move the page and, through scroll
+    // anchoring, the scroll position, which flipped the scroll state back and forth near the top.
+    <>
+    {/* The wall behind the header slot at the very top of the document. The slot is transparent so the
+        page can scroll behind the inset glass; without this strip, insetting the bar while the page is
+        still within 64px of the top uncovered the white body around it. It scrolls away with the page. */}
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-wall" />
+    <header className="site-header pointer-events-none sticky top-0 z-30 h-16">
+      <div className="site-header-panel on-wall pointer-events-auto border border-transparent">
       <Container className="site-header-bar relative flex items-center gap-6">
         <Logo />
         <NavMenu
@@ -50,6 +59,8 @@ export async function SiteHeader() {
           }
         />
       </Container>
+      </div>
     </header>
+    </>
   );
 }

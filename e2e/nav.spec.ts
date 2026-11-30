@@ -44,7 +44,8 @@ test("both primary actions are reachable with the menu closed", async ({ page })
 test("from lg the header morphs into an inset bar once scrolled, and back at the top", async ({ page }) => {
   await page.goto("/");
   const root = page.locator("html");
-  const header = page.locator("header");
+  // The panel morphs; the <header> slot around it keeps its size.
+  const header = page.locator(".site-header-panel");
   const box = () => header.evaluate((e) => ({ w: e.getBoundingClientRect().width, top: e.getBoundingClientRect().top }));
   const vw = page.viewportSize()!.width;
   await expect(root).not.toHaveAttribute("data-scrolled", /.*/);
@@ -71,6 +72,64 @@ test("from lg the header morphs into an inset bar once scrolled, and back at the
   await expect(root).not.toHaveAttribute("data-scrolled", /.*/);
   await expect.poll(async () => (await box()).w).toBe(vw);
   await expect.poll(() => header.evaluate((e) => getComputedStyle(e).backdropFilter)).toBe("none");
+});
+
+test("the scroll state never moves the page, so it cannot flicker near the top", async ({ page }) => {
+  await page.goto("/");
+  const mainOffset = () => page.evaluate(() => Math.round(document.querySelector("main")!.getBoundingClientRect().top + window.scrollY));
+  const before = await mainOffset();
+  // Step slowly through the trigger, as a trackpad does, and record the state at each step.
+  const states: boolean[] = [];
+  for (let y = 0; y <= 60; y += 4) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+    await page.waitForTimeout(240);
+    states.push(await page.evaluate(() => document.documentElement.hasAttribute("data-scrolled")));
+    // The page under the header stays where it was, and the scroll position stays where we put it.
+    expect(await mainOffset()).toBe(before);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(y);
+  }
+  // One clean flip: unscrolled, then scrolled, never back and forth.
+  const flips = states.filter((s, i) => i > 0 && s !== states[i - 1]).length;
+  expect(flips).toBe(1);
+  // Holding just past the trigger, the state stays put.
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => document.documentElement.hasAttribute("data-scrolled"))).toBe(true);
+  }
+});
+
+test("scrolling back to the top flips the state exactly once, without moving the page", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: 60, behavior: "instant" }));
+  await expect(page.locator("html")).toHaveAttribute("data-scrolled", "");
+  const mainOffset = () => page.evaluate(() => Math.round(document.querySelector("main")!.getBoundingClientRect().top + window.scrollY));
+  const before = await mainOffset();
+  const states: boolean[] = [];
+  for (let y = 60; y >= 0; y -= 4) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+    await page.waitForTimeout(240);
+    states.push(await page.evaluate(() => document.documentElement.hasAttribute("data-scrolled")));
+    expect(await mainOffset()).toBe(before);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(y);
+  }
+  expect(states.filter((s, i) => i > 0 && s !== states[i - 1]).length).toBe(1);
+});
+
+test("a page opened mid-scroll shows its bar in place, without playing the morph", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: 800, behavior: "instant" }));
+  await expect(page.locator("html")).toHaveAttribute("data-scrolled", "");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-scrolled", "");
+  // No transition runs on the panel, its bar or the logo badge after the reload.
+  const running = await page.evaluate(() =>
+    document.getAnimations().filter((a) => {
+      const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+      return target?.closest(".site-header-panel");
+    }).length,
+  );
+  expect(running).toBe(0);
+  await expect(page.locator("html")).toHaveAttribute("data-scroll-ready", "");
 });
 
 test("sticky bar steps aside over on-page tabs and while the drawer is open", async ({ page }) => {

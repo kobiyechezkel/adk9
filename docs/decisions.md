@@ -8,7 +8,7 @@ Open decisions and materials. Each row: who approves it and which sprint is bloc
 | # | Decision / material | Approver | Needed by | Status |
 |---|---|---|---|---|
 | 1 | Package: **full launch** (4 courses, up to 60 lessons, quizzes, subscriptions) | Orel | S1 | ✅ Decided 2026-11-26 |
-| 2 | Logo + approved images | Kobi | S2 | Partly done 2026-11-28: logo arrived as a JPEG (`public/alpha-dog/alpha-dog-logo-paw.jpeg`), photos are in `public/alpha-dog/`. Still open: vector logo; hero photo of Kobi crouching with a dog at eye level, landscape 3:2 + portrait crop |
+| 2 | Logo + approved images | Kobi | S2 | Partly done 2026-11-28: logo arrived as a JPEG (`public/alpha-dog/alpha-dog-logo-paw.jpeg`), photos are in `public/alpha-dog/`. 2026-11-30: the header badge uses `logo-paw-white.png`, a 160px white-on-transparent cut derived from that JPEG, as a stopgap. Still open: vector logo; hero photo of Kobi crouching with a dog at eye level, landscape 3:2 + portrait crop |
 | 3 | Business details (legal name, business number, phone, email, address) | Kobi | S2 (footer/contact), S7 (documents) | Open |
 | 4 | Course prices (ILS) per course | Kobi | S4 | Open |
 | 5 | Sample lesson (video + text + files) | Kobi | S4 | Open |

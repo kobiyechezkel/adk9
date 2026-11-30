@@ -185,42 +185,47 @@ button{
 }
 
 /* Header: a full-width wall bar at rest. From lg, once the page has scrolled
-   (HeaderScrollState sets html[data-scrolled]) it becomes an inset bar with small
-   rounded corners and a hairline border: no shadow and no blur, because only paper
-   lifts off the wall. Header 2 (21st.dev) is the reference for the motion. */
-.site-header {
+   (HeaderScrollState sets html[data-scrolled]) the panel becomes an inset bar with small
+   rounded corners and a hairline border, no shadow, because only paper lifts off the wall.
+   Header 2 (21st.dev) is the reference for the motion.
+   The <header> itself is a fixed 4rem sticky slot and never changes size: only the panel inside
+   it morphs, with its offset as a transform. Resizing the slot moved the page, scroll anchoring
+   then moved the scroll position back under the trigger, and the bar flickered near the top. */
+.site-header-panel {
   width: 100%;
   margin-inline: auto;
   border-bottom-color: rgb(255 255 255 / 0.1);
 }
+/* Transitions switch on only once HeaderScrollState has read the scroll position (data-scroll-ready),
+   so a page opened mid-scroll shows its bar in place instead of playing the morph on load. */
+html[data-scroll-ready] .site-header-panel {
+  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
 .site-header-bar {
   height: 4rem;
 }
-/* Once scrolled, at every width, the bar turns to glass: a slightly brighter warm
-   near-black at 80% with a blur, so the page reads faintly through it. It is the one
-   translucent surface; the wall stays opaque everywhere else. */
-.site-header {
-  transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-html[data-scrolled] .site-header {
+/* Once scrolled, at every width, the panel turns to glass: a slightly brighter warm near-black
+   at 80% with a blur, so the page reads faintly through it. It is the one translucent surface;
+   the wall stays opaque everywhere else. */
+html[data-scrolled] .site-header-panel {
   background: #2a1418;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  html[data-scrolled] .site-header {
+  html[data-scrolled] .site-header-panel {
     background: rgb(42 20 24 / 0.8);
     -webkit-backdrop-filter: blur(14px) saturate(1.2);
     backdrop-filter: blur(14px) saturate(1.2);
   }
 }
 @media (min-width: 64rem) {
-  .site-header,
-  .site-header-bar {
-    transition-property: top, width, border-radius, border-color, height, background-color, backdrop-filter;
+  html[data-scroll-ready] .site-header-panel,
+  html[data-scroll-ready] .site-header-bar {
+    transition-property: transform, width, border-radius, border-color, height, background-color, backdrop-filter;
     transition-duration: 220ms;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
-  html[data-scrolled] .site-header {
-    top: 1rem;
+  html[data-scrolled] .site-header-panel {
+    transform: translateY(1rem);
     width: min(100% - 2rem, 62rem);
     border-radius: 3px;
     border-color: rgb(255 255 255 / 0.22);
@@ -228,6 +233,13 @@ html[data-scrolled] .site-header {
   html[data-scrolled] .site-header-bar {
     height: 3.25rem;
   }
+  /* The 40px badge would fill the 52px scrolled bar: it eases to 34px with it. */
+  html[data-scrolled] .site-logo-badge {
+    transform: scale(0.85);
+  }
+}
+html[data-scroll-ready] .site-logo-badge {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Menu button: a burger whose top bar curls into an X (after Header 2). */
@@ -284,8 +296,9 @@ html {
   .stamp-drop {
     animation: fade-in 200ms ease-out 280ms both;
   }
-  .site-header,
+  .site-header-panel,
   .site-header-bar,
+  .site-logo-badge,
   .menu-toggle,
   .menu-toggle-path,
   .nav-drawer {
