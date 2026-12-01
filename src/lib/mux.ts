@@ -40,7 +40,7 @@ export const PREVIEW_TOKEN_TTL_SECONDS = 7200;
 const API = "https://api.mux.com/video/v1";
 const SIGNATURE_TOLERANCE_SECONDS = 300;
 const UPLOAD_NOT_COMPLETED = "ההעלאה לא הושלמה";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type MuxVar = "MUX_TOKEN_ID" | "MUX_TOKEN_SECRET" | "MUX_WEBHOOK_SECRET" | "MUX_SIGNING_KEY_ID" | "MUX_SIGNING_PRIVATE_KEY";
 
