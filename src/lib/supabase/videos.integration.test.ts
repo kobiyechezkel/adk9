@@ -320,6 +320,22 @@ describe.skipIf(!enabled)("courses, lessons and videos", () => {
       expect(videos.data).toEqual([{ id: video }]);
     });
 
+    it("an admin can edit lesson and course content but not move the video pointer", async () => {
+      const lesson = await newLesson();
+      const video = await newVideo(lesson);
+      await apply(video, "ready");
+
+      const title = await clients.admin.from("lessons").update({ title: "Edited by admin" }).eq("id", lesson).select("title");
+      expect(title.error).toBeNull();
+      expect(title.data).toEqual([{ title: "Edited by admin" }]);
+      const course = await clients.admin.from("courses").update({ title: "Course edited" }).eq("id", courseId).select("title");
+      expect(course.error).toBeNull();
+
+      const pointer = await clients.admin.from("lessons").update({ current_video_id: null }).eq("id", lesson);
+      expect(pointer.error?.code).toBe(PERMISSION_DENIED);
+      expect(await currentVideo(lesson)).toBe(video);
+    });
+
     it("a signed-in user cannot call apply_video_status", async () => {
       const lesson = await newLesson();
       const video = await newVideo(lesson);
