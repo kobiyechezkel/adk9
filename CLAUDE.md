@@ -31,7 +31,7 @@ There is no Docker, so there is no local Supabase stack. Migrations target the h
 
 ## Stack & layout
 
-Next.js **16** App Router (`cacheComponents` enabled in `next.config.ts`), React 19, TypeScript, Tailwind v4 (CSS-first config in `src/app/globals.css`), Supabase. Per `AGENTS.md`, this Next version differs from your training data: read `node_modules/next/dist/docs/` before using Next APIs. Middleware is now called `proxy`; Sprint 3's session refresh goes there.
+Next.js **16** App Router (`cacheComponents: false` in `next.config.ts`, intentionally), React 19, TypeScript, Tailwind v4 (CSS-first config in `src/app/globals.css`), Supabase. Per `AGENTS.md`, this Next version differs from your training data: read `node_modules/next/dist/docs/` before using Next APIs. Middleware is now called `proxy`; Sprint 3's session refresh goes there.
 
 - `src/lib/env.ts`: reads the public Supabase env and returns `null` when it is unset, so the site runs without keys. `requireSupabasePublicEnv()` throws a clear error instead.
 - `src/lib/supabase/server.ts` (user session, RLS applies, `server-only`), `client.ts` (browser), `admin.ts` (service role, **bypasses RLS**, `server-only`; use only for webhooks, admin assignment and delivery jobs).
