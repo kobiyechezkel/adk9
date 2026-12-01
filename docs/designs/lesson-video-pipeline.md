@@ -93,7 +93,7 @@ Three things make this harder than it looks:
 *   **Mux details to confirm in the trial account:**
     *   that `passthrough` comes back on asset and upload events;
     *   the webhook payload paths listed in step 4;
-    *   what the upload `timeout` measures (time to start, or total upload time);
+    *   that the upload `timeout` is how long the URL stays valid until the upload finishes, and its maximum;
     *   that development and production Mux environments are separate, with separate keys and webhooks;
     *   the signing key's format (base64 of a PEM; PKCS#1 or PKCS#8);
     *   the $20/month credit terms, and whether going over the plan suspends playback or only adds to the bill;
@@ -114,6 +114,7 @@ Three things make this harder than it looks:
     *   It uses the simplest ready-made skin, with Hebrew and RTL.
     *   Only missing Hebrew translations are added.
     *   It plays a signed Mux HLS URL that the server issues after an admin check. Drafts included.
+*   **A failed newer upload doesn't block an older good one** (Orel, 2026-12-01, from the code review). Promotion picks the newest `ready` video, unless a newer upload is still `pending`. `failed` rows are ignored.
 *   **Admin-checked server code may call `apply_video_status` through the admin client, and nothing else** (Orel, 2026-12-01). This is an exception to the CLAUDE.md rule for `admin.ts`. See Technical Plan, Components.
 *   **A ready replacement goes live automatically** (Orel, 2026-12-01). Kobi can't preview a replacement before students see it. To check a file first, he uploads it to a draft lesson.
 *   **The player's timeline runs left to right** (Orel, 2026-12-01). The progress bar and seeking run left to right, as in YouTube in Hebrew. Labels are in Hebrew, and the control bar layout follows the RTL page.
@@ -201,7 +202,11 @@ These hold for every writer, including the service role used by the webhook and 
     *   `ready` and `failed` are final. A new upload is always a new row, so duplicate and out-of-order events can't change a final row.
 3.  **Status changes and promotion happen together.** One SQL function, `apply_video_status`, is the only path the app uses to reach `ready` or `failed`. The service role keeps update on `videos` so the function can run. The triggers and checks above still hold for any direct write. In one transaction it:
     *   updates the `videos` row, only if it is still `pending`, and fills `asset_id`, `playback_id`, `duration_s` and `error`;
-    *   when the row becomes `ready`, points the lesson at it, if it is the lesson's most recent upload (no other `videos` row for that lesson has a later `created_at`). An older upload that finishes late never replaces a newer one.
+    *   after the row becomes `ready` or `failed`, picks the lesson's newest `ready` video as the candidate. It sets `lessons.current_video_id` to the candidate if both of these hold:
+        *   no `pending` row for that lesson is newer than the candidate;
+        *   the candidate is newer than the current video, or there is no current video.
+
+        `failed` rows never block promotion. So a failed newer attempt doesn't strand a good older upload. An older upload that finishes late never replaces a newer ready video, or one that is still pending.
 
     It runs with the caller's rights, and only `service_role` may execute it. The webhook, the page-load refresh and the refresh button all call it.
 
@@ -281,13 +286,13 @@ All grants are explicit, as in the existing migrations. A missing grant to `serv
 
 ### Validation and limits
 
-*   The client and the server action both run `checkVideoFile` from `src/lib/video-upload.ts` before an upload URL is created.
+*   The client and the server action both run `checkVideoFile` from `src/lib/video-upload.ts` before an upload URL is created. The server can only check the name, size and type the client declares, because the bytes go straight to Mux. The hard limit on what is actually uploaded is whatever Mux accepts. This is acceptable because only an admin can get an upload URL.
     *   It accepts `video/mp4` or `video/quicktime`.
     *   When a mobile file picker gives an empty type, it falls back to the `.mp4` or `.mov` extension.
     *   The file must be larger than 0 bytes and at most `MAX_VIDEO_BYTES`.
     *   Mux still does the real check, and a bad file comes back as `failed`.
 *   `MAX_VIDEO_BYTES` starts at 2 GB, the size the phone upload test targets. It is raised only after that test passes.
-*   The upload URL is created with `timeout: 3600` (1 hour). Whether that is enough for a 1–2 GB file on mobile data depends on what `timeout` measures. The phone upload test has to confirm it, and it hasn't run yet.
+*   The upload URL is created with `timeout: 86400` (24 hours). The timeout is how long the URL stays valid until the upload finishes, and Mux allows up to 7 days (to confirm in the trial account). 24 hours leaves room for a slow 1–2 GB upload over mobile data with drops.
 *   The upload's allowed origin (`cors_origin`) comes from the request's `Origin` header. It is accepted only if it matches the site URL or an entry in `MUX_UPLOAD_ORIGINS`, so a phone on the local network or a tunnel can be allowed in development.
 *   Assets are created with `video_quality: basic` (free encoding) and `playback_policies: ["signed"]`. No public playback ID is ever created.
 
@@ -420,7 +425,7 @@ No Mux SDK and no Mux Player are added.
 
 *   **Pros**: Marks abandoned uploads explicitly.
 *   **Cons**: An extra state, an extra write when each upload starts, and an extra lock, all to fix one condition.
-*   **Reason for Rejection**: Rejected by author: promoting only the lesson's most recent upload gives the same result using immutable data.
+*   **Reason for Rejection**: Rejected by author: promoting the newest ready upload, unless a newer upload is still pending, gives the same result using immutable data. Failed rows are ignored.
 
 --------------------------------------------------------------------------------
 
@@ -435,7 +440,7 @@ No Mux SDK and no Mux Player are added.
     *   A leaked playback URL works for at most 2 hours.
 *   **Cost**: about $2/month at the planned volume (decision #22). Replaced videos stay in Mux storage at $0.003/min/month. The brief's trigger to re-check is a monthly bill over $30.
 *   **Rollout and rollback**: one forward migration. Rolling back before any real lesson exists means dropping the three tables and the foreign key on `entitlements`. After real lessons exist, roll back only by fixing forward, since archiving rules forbid deleting history.
-*   **Development data before launch**: there is one hosted Supabase project and no staging. Every course, lesson and video before launch is test data, made against the development Mux environment. Before production Mux keys are set, delete all development `videos`, `lessons` and `courses` rows. The archive-only rule starts at launch. This step goes in the launch checklist.
+*   **Development data before launch**: there is one hosted Supabase project and no staging. Every course, lesson and video before launch is test data, made against the development Mux environment. Before production Mux keys are set, delete all development rows in this order, because every foreign key is `restrict`: (1) set `lessons.current_video_id = null`; (2) delete `videos`; (3) delete `lessons`; (4) delete or repoint `entitlements` rows that reference test courses; (5) delete `courses`. The archive-only rule starts at launch. This step goes in the launch checklist.
 *   **Integration tests after launch**: the integration tests create and delete users and rows, so they must not run against the production project. Before launch they move to a separate Supabase project or branch. Record this in the launch checklist, alongside #21.
 *   **Future CSP**: `public/_headers` sets no Content-Security-Policy today (checked 2026-12-01). If one is added, it must allow `connect-src https://*.mux.com` (HLS playback and the UpChunk upload) and `media-src blob:` (hls.js).
 *   **Known limit**: the panel keeps the screen on during an upload with a wake lock, where the browser supports it. If the browser is closed or sent to the background, the upload still stops, and Kobi starts again from the panel. The Goal covers network drops while the page stays open.
@@ -502,7 +507,10 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
         *   It runs with the caller's rights (`security invoker`) and its own `set search_path = ''`.
         *   It locks the row (`select … for update`). An unknown id returns null. A row that is already final returns its status and changes nothing.
         *   Otherwise it sets `status`, `asset_id`, `playback_id`, `duration_s` and `error`.
-        *   When the new status is `ready` and no other `videos` row for the same lesson has a later `created_at`, it sets `lessons.current_video_id` to this video.
+        *   After the new status is set (`ready` or `failed`), it applies the promotion rule from the Technical Plan, Rules item 3:
+            *   the candidate is the lesson's newest `ready` row (by `created_at`);
+            *   it becomes `current_video_id` if no `pending` row for the lesson is newer than it, and it is newer than the current video (or there is none);
+            *   `failed` rows are ignored.
         *   It returns the resulting status.
     *   **Execute on `apply_video_status`:** revoked from `public`, `anon` and `authenticated`, and granted to `service_role` only.
     *   **RLS and grants:** RLS is enabled on all three tables. The exact statements follow the existing migration's revoke-then-grant pattern (`20261129140932_profiles_roles_entitlements.sql:19, 87`).
@@ -516,7 +524,7 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
             *   `videos`: `select` and `insert` only.
 
             There are no policies for anyone else, so non-admin `authenticated` users see no rows.
-    *   **Comment block** at the top explaining the pointer rule, the forward-only rule and the latest-upload promotion rule, as the existing migrations do.
+    *   **Comment block** at the top explaining the pointer rule, the forward-only rule and the promotion rule (newest ready video, unless a newer upload is pending; failed rows ignored), as the existing migrations do.
 
 #### 2. `src/lib/supabase/database.types.ts` (Modify)
 
@@ -533,7 +541,9 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
     *   A published lesson with no video is allowed.
     *   `apply_video_status(ready)` sets the status and the lesson pointer. Calling it again with `failed` changes nothing and returns `ready`.
     *   A ready replacement moves the pointer.
-    *   Video A is ready while a newer video B is pending: A doesn't become current. When A becomes ready after B, the pointer stays on B.
+    *   Video A is ready while a newer video B is pending: A doesn't become current. When B then fails, A becomes current.
+    *   A is pending, a newer B fails, then A becomes ready: A becomes current.
+    *   B is ready and current, then an older A becomes ready: the pointer stays on B.
     *   Inserting a row with `status = 'ready'` is rejected, both through the admin session and through the service role.
     *   An admin session can't update a video's `status`, because there is no grant.
     *   Updating `status` from `ready` to `pending` with the service role is rejected (`video_status_final`).
@@ -553,10 +563,16 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
 
 *   **Type / Scope**: Server-only TypeScript module (`import "server-only"`).
 *   **Proposed Changes**:
-    *   **`muxEnv()`:** reads `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_WEBHOOK_SECRET`, `MUX_SIGNING_KEY_ID` and `MUX_SIGNING_PRIVATE_KEY`, which are all required. It throws a clear error naming the missing one, following `src/lib/supabase/admin.ts`. `MUX_UPLOAD_ORIGINS` is optional and read only by step 9.
+    *   **`muxEnv(...names)`:** reads only the variables the calling path needs, and throws a clear error naming the missing one, following `src/lib/supabase/admin.ts`.
+        *   `createUpload` and `getVideoState` need `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET`.
+        *   `parseWebhook` needs `MUX_WEBHOOK_SECRET`.
+        *   `signedPlaybackUrl` needs `MUX_SIGNING_KEY_ID` and `MUX_SIGNING_PRIVATE_KEY`.
+        *   `MUX_UPLOAD_ORIGINS` is optional and read only by step 9.
+
+        A missing signing key therefore doesn't break webhooks or uploads.
     *   **`createUpload(videoId: string, corsOrigin: string)`:**
         *   Sends `POST https://api.mux.com/video/v1/uploads` with Basic auth.
-        *   The body is `{ cors_origin, timeout: 3600, new_asset_settings: { playback_policies: ["signed"], video_quality: "basic", passthrough: videoId } }`.
+        *   The body is `{ cors_origin, timeout: 86400, new_asset_settings: { playback_policies: ["signed"], video_quality: "basic", passthrough: videoId } }`.
         *   Returns `{ uploadId, url }`.
         *   Throws on a status other than 2xx, including Mux's error message.
     *   **`getVideoState(uploadId: string, signal?: AbortSignal)`:**
@@ -618,14 +634,14 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
         *   Invalid JSON, and a ready event without a playback id, each give `malformed: true` and `update: null`.
     *   **`getVideoState`:** every row of the status mapping table.
     *   **`signedPlaybackUrl`:** signs with a key generated in the test. The token in the URL verifies with the matching public key. It has `aud: "v"`, the right `sub` and `kid`, and `exp` about 7200 seconds ahead.
-    *   **`muxEnv`:** throws a clear error when a variable is missing.
+    *   **`muxEnv`:** throws a clear error when a requested variable is missing. A webhook parse succeeds with only `MUX_WEBHOOK_SECRET` set.
 
 #### 6. `src/app/api/webhooks/mux/route.ts` (Create)
 
 *   **Type / Scope**: Next.js route handler, `POST` only.
 *   **Proposed Changes**:
     *   It reads `await request.text()` and calls `parseWebhook`.
-    *   If `muxEnv()` throws (a missing variable), it logs the error and returns 500, so Mux retries once the configuration is fixed.
+    *   If `MUX_WEBHOOK_SECRET` is missing, it logs the error and returns 500, so Mux retries once the configuration is fixed. No other Mux variable is needed here.
     *   It returns 401 when the signature is invalid.
     *   It returns 200 without calling the database when `update` is null or `videoId` is null. It logs a warning for a malformed event, and for a null `videoId` on a handled event.
     *   Otherwise it calls `createSupabaseAdminClient().rpc("apply_video_status", …)`. It returns 500 if the call errors, so Mux retries, and 200 otherwise. A null result (unknown video id) is logged as a warning and still gets 200.
@@ -680,7 +696,7 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
 
         It returns `{ ok: true, videoId, uploadUrl }`.
         *   If `createUpload` throws, the error is caught and logged, and the action returns `{ ok: false, message: "לא ניתן להתחיל העלאה כעת" }` ("can't start an upload right now"). No row is inserted.
-        *   If the insert fails after Mux succeeded, it returns an error. The unused upload expires after an hour and costs nothing.
+        *   If the insert fails after Mux succeeded, it returns an error. The unused upload expires after 24 hours and costs nothing.
     *   **`refreshVideoStatus(videoId)`** uses `syncVideoStatus` from step 9a:
         1.  It loads `videos (id, status, upload_id, lesson:lessons!videos_lesson_id_fkey(id, course_id))` with the server client.
             *   If the row isn't found, it returns `{ ok: false, message: "הסרטון לא נמצא" }` ("video not found").
@@ -742,11 +758,11 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
     | No video | no current, no latest | upload button, and the warning that the lesson will publish without video |
     | Uploading | client upload in progress | percent, pause/resume (UpChunk events) |
     | Processing | latest `pending`, no current | "מעבד" ("processing"), refresh button, "upload again" |
-    | Ready | current = latest | `<LessonPlayer src title>`, "replace video" button |
+    | Ready | a current video, and the latest attempt is neither `pending` nor `failed` | `<LessonPlayer src title>`, "replace video" button |
     | Failed | latest `failed` | Mux's message, "upload again". The current video, if any, stays in the player. |
     | Replacing | current ready, latest `pending` | current video in the player, the pending attempt beside it, refresh button, "upload again" |
 
-    A new upload makes any older pending attempt irrelevant. Only the latest attempt is shown, and only the latest can be promoted. So an abandoned upload never leaves Kobi stuck.
+    A new upload blocks older pending attempts from going live while it is pending. Only the latest attempt is shown. If the new upload fails, the newest ready video still goes live. So an abandoned upload never leaves Kobi stuck.
 *   **File input:** `accept="video/mp4,video/quicktime"`. It runs `checkVideoFile` before calling the server action.
 *   **UpChunk settings:** create it with `attempts: 30` and `delayBeforeAttempt: 5` (seconds), so about 2.5 minutes of lost signal is retried. That's longer than the 60-second airplane-mode check. Check the option names in the installed version.
 *   **Wake lock:** while uploading, request `navigator.wakeLock.request("screen")` if available. Release it on finish, error or unmount.
@@ -824,7 +840,7 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
 *   **Type / Scope**: Playwright.
 *   **Proposed Changes**:
     *   Add `/admin/courses/x/lessons/y` to `GUARDED`, so guests are redirected to login.
-    *   Check that the guest's response contains no `stream.mux.com` and no `token=` (CUJ 1b).
+    *   This only proves the guest redirect. The proxy redirects before the page runs, so it can't show whether the page leaks a playback URL. CUJ 1b's "no playback URL" part is checked by the manual student check in the Verification Plan.
     *   No end-to-end upload test, because it would need Mux credentials in CI.
 
 #### 15. `docs/admin-setup.md` (Modify)
@@ -837,7 +853,7 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
     *   point the webhook at `<site>/api/webhooks/mux` once deployed, and copy its secret;
     *   local webhook testing uses locally signed sample payloads (step 7 and CUJ 4). Live delivery waits for a deployment, and the page-load refresh covers status until then;
     *   set a Mux usage or billing alert at $30/month;
-    *   switching to production Mux: delete development rows first, then replace the keys;
+    *   switching to production Mux: delete development rows first, in the order given in Non-Functional Requirements (pointer, videos, lessons, test entitlements, courses), then replace the keys;
     *   set `MUX_UPLOAD_ORIGINS` when testing from a phone on the local network or a tunnel;
     *   remind Kobi to keep his own masters.
 
@@ -846,7 +862,8 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
 *   **Type / Scope**: Project records.
 *   **Proposed Changes**:
     *   `decisions.md` #22: record the trial-account findings and the final `MAX_VIDEO_BYTES`. The findings: passthrough, payload paths, what `timeout` measures, separate environments, the key format, and the phone upload result.
-    *   `CLAUDE.md`: Sprint 4 progress line.
+    *   `CLAUDE.md`: Sprint 4 progress line. Also add the `apply_video_status` exception to the `admin.ts` bullet under Stack & layout.
+    *   `src/lib/supabase/admin.ts`: add the same exception to the comment on `createSupabaseAdminClient`.
     *   `DESIGN.md`: the video panel's states and the lesson player, recorded by `/impeccable`.
 
 ### Verification Plan
