@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createHmac } from "node:crypto";
+import { createHmac, generateKeyPairSync } from "node:crypto";
 import { exportPKCS8, generateKeyPair, jwtVerify, decodeProtectedHeader } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -62,6 +62,11 @@ describe("createUpload", () => {
       timeout: 86400,
       new_asset_settings: { playback_policies: ["signed"], video_quality: "basic", passthrough: VIDEO_ID },
     });
+  });
+
+  it("throws a clear error when a 2xx answer has no JSON body", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>proxy</html>", { status: 200 })));
+    await expect(createUpload(VIDEO_ID, "x")).rejects.toThrow("returned no data (status 200)");
   });
 
   it("throws with Mux's message on a non-2xx answer", async () => {
@@ -164,6 +169,16 @@ describe("parseWebhook", () => {
     expect(result.ok && result.event).toMatchObject({ videoId: VIDEO_ID, update: { status: "failed", error: "upload failed" } });
   });
 
+  it("maps video.upload.cancelled to failed, reading passthrough from new_asset_settings", async () => {
+    const body = JSON.stringify({ type: "video.upload.cancelled", id: "evt_6", data: { id: "up_1", new_asset_settings: { passthrough: VIDEO_ID } } });
+    const result = await parseWebhook(body, sign(body));
+    expect(result.ok && result.event).toMatchObject({
+      videoId: VIDEO_ID,
+      malformed: false,
+      update: { status: "failed", error: "ההעלאה לא הושלמה" },
+    });
+  });
+
   it("gives update: null for an event it doesn't handle", async () => {
     const body = JSON.stringify({ type: "video.asset.created", id: "evt_4", data: { id: "as_1", passthrough: VIDEO_ID } });
     const result = await parseWebhook(body, sign(body));
@@ -207,10 +222,21 @@ describe("signedPlaybackUrl", () => {
     expect(secondsLeft).toBeLessThanOrEqual(7200);
   });
 
-  it("accepts the key as base64 of the PEM, the way Mux hands it out", async () => {
+  it("accepts a PKCS#8 key stored as base64 of the PEM", async () => {
     const { privateKey } = await generateKeyPair("RS256", { extractable: true });
     vi.stubEnv("MUX_SIGNING_KEY_ID", "key_1");
     vi.stubEnv("MUX_SIGNING_PRIVATE_KEY", btoa(await exportPKCS8(privateKey)));
     await expect(signedPlaybackUrl("pb_1", 60)).resolves.toContain("token=");
+  });
+
+  it("refuses a PKCS#1 key (the format Mux hands out) with a conversion hint", async () => {
+    const { privateKey } = generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: "pkcs1", format: "pem" },
+      publicKeyEncoding: { type: "spki", format: "pem" },
+    });
+    vi.stubEnv("MUX_SIGNING_KEY_ID", "key_1");
+    vi.stubEnv("MUX_SIGNING_PRIVATE_KEY", btoa(privateKey));
+    await expect(signedPlaybackUrl("pb_1", 60)).rejects.toThrow("openssl pkcs8 -topk8 -nocrypt");
   });
 });

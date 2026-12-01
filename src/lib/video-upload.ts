@@ -16,8 +16,10 @@ const EXTENSION_TYPES: Record<string, (typeof ALLOWED_VIDEO_TYPES)[number]> = {
 export type VideoFileCheck = { ok: true } | { ok: false; message: string };
 
 export function checkVideoFile({ name, size, type }: { name: string; size: number; type: string }): VideoFileCheck {
-  // Some mobile pickers give an empty type; fall back to the extension.
-  const effectiveType = type || EXTENSION_TYPES[name.split(".").pop()?.toLowerCase() ?? ""] || "";
+  // Some pickers give an empty or generic type (application/octet-stream); fall back to the extension.
+  const effectiveType = (ALLOWED_VIDEO_TYPES as readonly string[]).includes(type)
+    ? type
+    : (EXTENSION_TYPES[name.split(".").pop()?.toLowerCase() ?? ""] ?? "");
   if (!(ALLOWED_VIDEO_TYPES as readonly string[]).includes(effectiveType)) {
     return { ok: false, message: "אפשר להעלות רק קובץ MP4 או MOV." };
   }

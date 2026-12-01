@@ -11,6 +11,11 @@ describe("checkVideoFile", () => {
     expect(checkVideoFile({ name: "IMG_0001.MOV", size: 1000, type: "" })).toEqual({ ok: true });
   });
 
+  it("falls back to the extension when the picker gives a generic type", () => {
+    expect(checkVideoFile({ name: "lesson.mp4", size: 1000, type: "application/octet-stream" })).toEqual({ ok: true });
+    expect(checkVideoFile({ name: "notes.pdf", size: 1000, type: "application/octet-stream" }).ok).toBe(false);
+  });
+
   it("rejects another type", () => {
     expect(checkVideoFile({ name: "a.avi", size: 1000, type: "video/x-msvideo" }).ok).toBe(false);
     expect(checkVideoFile({ name: "notes.pdf", size: 1000, type: "" }).ok).toBe(false);

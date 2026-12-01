@@ -1,5 +1,5 @@
+import { applyVideoStatus } from "@/lib/apply-video-status";
 import { parseWebhook, type WebhookEvent } from "@/lib/mux";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Mux webhook (design step 6). The fast path for video status; the page-load refresh and the
@@ -42,20 +42,12 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const { data, error } = await createSupabaseAdminClient().rpc("apply_video_status", {
-      p_video_id: event.videoId,
-      p_status: event.update.status,
-      p_asset_id: event.update.assetId,
-      p_playback_id: event.update.playbackId,
-      p_duration_s: event.update.durationS,
-      p_error: event.update.error,
-    });
-    if (error) throw new Error(error.message);
-    if (data === null) {
+    const status = await applyVideoStatus(event.videoId, event.update);
+    if (status === null) {
       log("warn", event, { signature: "valid", result: "unknown-video" });
       return new Response(null, { status: 200 });
     }
-    log("info", event, { signature: "valid", result: data });
+    log("info", event, { signature: "valid", result: status });
     return new Response(null, { status: 200 });
   } catch (err) {
     log("error", event, { signature: "valid", error: err instanceof Error ? err.message : String(err) });

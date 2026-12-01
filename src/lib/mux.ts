@@ -70,7 +70,9 @@ async function muxFetch(path: string, init: RequestInit = {}): Promise<unknown> 
     const message = (body as { error?: { messages?: string[] } } | null)?.error?.messages?.join("; ");
     throw new Error(`Mux ${init.method ?? "GET"} ${path} failed: ${res.status}${message ? ` ${message}` : ""}`);
   }
-  return (body as { data: unknown }).data;
+  const data = (body as { data?: unknown } | null)?.data;
+  if (data == null) throw new Error(`Mux ${init.method ?? "GET"} ${path} returned no data (status ${res.status})`);
+  return data;
 }
 
 /** Creates a resumable direct upload. `videoId` comes back on every event as passthrough. */
@@ -177,7 +179,8 @@ export async function parseWebhook(
     errors?: { messages?: unknown };
     error?: { message?: unknown };
   };
-  const rawPassthrough = type === "video.upload.errored" ? data.new_asset_settings?.passthrough : data.passthrough;
+  // Upload events carry passthrough inside new_asset_settings; asset events carry it at the top.
+  const rawPassthrough = type?.startsWith("video.upload.") ? data.new_asset_settings?.passthrough : data.passthrough;
   const videoId = typeof rawPassthrough === "string" && UUID.test(rawPassthrough) ? rawPassthrough : null;
 
   switch (type) {
@@ -199,15 +202,27 @@ export async function parseWebhook(
       const error = typeof data.error?.message === "string" ? data.error.message : UPLOAD_NOT_COMPLETED;
       return { ok: true, event: { type, id, videoId, malformed: false, update: { status: "failed", error } } };
     }
+    // A cancelled upload would otherwise stay pending and block an older ready video from going live.
+    case "video.upload.cancelled":
+      return { ok: true, event: { type, id, videoId, malformed: false, update: { status: "failed", error: UPLOAD_NOT_COMPLETED } } };
     default:
       return { ok: true, event: { type, id, videoId, malformed: false, update: null } };
   }
 }
 
-/** The signing key may be stored as PEM or, as Mux hands it out, base64 of the PEM. It must be PKCS#8. */
+/**
+ * The signing key may be stored as PEM or as base64 of the PEM, but it must be PKCS#8 ("BEGIN PRIVATE KEY").
+ * Mux hands out PKCS#1 ("BEGIN RSA PRIVATE KEY"), which jose can't import: convert it once when storing it.
+ */
 function signingKeyPem(raw: string): string {
   const value = raw.replace(/\\n/g, "\n");
-  return value.startsWith("-----BEGIN") ? value : atob(value);
+  const pem = value.startsWith("-----BEGIN") ? value : atob(value);
+  if (pem.includes("BEGIN RSA PRIVATE KEY")) {
+    throw new Error(
+      "MUX_SIGNING_PRIVATE_KEY is PKCS#1. Convert it to PKCS#8: openssl pkcs8 -topk8 -nocrypt -in mux.pem -out mux-pkcs8.pem",
+    );
+  }
+  return pem;
 }
 
 /** A playback URL with a signed RS256 token (aud "v") that expires after `ttlSeconds`. */
