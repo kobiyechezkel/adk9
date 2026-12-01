@@ -1,4 +1,4 @@
-// Generated from the live schema with the Supabase MCP (generate_typescript_types).
+// Generated from the live schema: pnpm exec supabase gen types --lang=typescript --linked
 // Regenerate after every migration; do not edit by hand.
 export type Json =
   | string
@@ -14,8 +14,64 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
+      courses: {
+        Row: {
+          created_at: string
+          id: string
+          slug: string
+          sort_order: number
+          status: Database["public"]["Enums"]["content_status"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          slug: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          slug?: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       entitlements: {
         Row: {
           course_id: string | null
@@ -27,6 +83,7 @@ export type Database = {
           starts_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id?: string | null
           created_at?: string
@@ -47,7 +104,67 @@ export type Database = {
           starts_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "entitlements_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lessons: {
+        Row: {
+          course_id: string
+          created_at: string
+          current_video_id: string | null
+          id: string
+          slug: string
+          sort_order: number
+          status: Database["public"]["Enums"]["content_status"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          current_video_id?: string | null
+          id?: string
+          slug: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          current_video_id?: string | null
+          id?: string
+          slug?: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_current_video_id_fkey"
+            columns: ["current_video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -57,6 +174,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -73,16 +191,79 @@ export type Database = {
         }
         Relationships: []
       }
+      videos: {
+        Row: {
+          asset_id: string | null
+          created_at: string
+          duration_s: number | null
+          error: string | null
+          id: string
+          lesson_id: string
+          playback_id: string | null
+          provider: string
+          status: Database["public"]["Enums"]["video_status"]
+          updated_at: string
+          upload_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_id?: string | null
+          created_at?: string
+          duration_s?: number | null
+          error?: string | null
+          id: string
+          lesson_id: string
+          playback_id?: string | null
+          provider?: string
+          status?: Database["public"]["Enums"]["video_status"]
+          updated_at?: string
+          upload_id: string
+        }
+        Update: {
+          asset_id?: string | null
+          created_at?: string
+          duration_s?: number | null
+          error?: string | null
+          id?: string
+          lesson_id?: string
+          playback_id?: string | null
+          provider?: string
+          status?: Database["public"]["Enums"]["video_status"]
+          updated_at?: string
+          upload_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "videos_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_video_status: {
+        Args: {
+          p_asset_id?: string
+          p_duration_s?: number
+          p_error?: string
+          p_playback_id?: string
+          p_status: Database["public"]["Enums"]["video_status"]
+          p_video_id: string
+        }
+        Returns: Database["public"]["Enums"]["video_status"]
+      }
     }
     Enums: {
       app_role: "student" | "admin"
+      content_status: "draft" | "published" | "archived"
       entitlement_kind: "trial" | "purchase" | "subscription"
+      video_status: "pending" | "ready" | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -208,10 +389,15 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       app_role: ["student", "admin"],
+      content_status: ["draft", "published", "archived"],
       entitlement_kind: ["trial", "purchase", "subscription"],
+      video_status: ["pending", "ready", "failed"],
     },
   },
 } as const
