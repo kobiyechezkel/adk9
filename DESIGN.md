@@ -256,6 +256,17 @@ The placeholder for an approved photo: a paper-shade field with an inset 1px fra
 ### Focus
 A 3px outline offset 2px, coloured through the `--focus-ring` variable. It is ink on paper, and the `on-wall` region sets it to white. Any paper surface placed on the wall resets it to ink. A paper tab set straight on the wall (header tabs, sticky bar) draws its ink ring inset (offset -5px), on the paper, so it never lands on the wall or runs past the bar's edge.
 
+### Video Panel (admin lesson page)
+A paper-section box (2px ink border, no shadow, no tape) in the Area Page column, stacked in one order at every width: status line, 16:9 frame, then actions.
+- **Status line:** Assistant 700 at 1.25rem behind a 12px dot: an ink fill while something is live or in progress, an ink ring when there is no video, logo red (with the written reason under it) only for a failure. A muted line beneath explains what happens next. The title, line and any refresh result sit in one `aria-live` region, and the line takes focus when the button that was pressed disappears.
+- **Frame:** the lesson player, or a paper-shade field with a 1px perforation-grey frame inset 8px and one muted line (photo-slot language).
+- **Uploading:** the frame shows the percentage in Karantina at 4.5rem over a 2px ink rule on perforation grey, filling toward the end of the reading line (`role="progressbar"`). Pause/resume is a secondary button, with "keep this screen open" in muted text under it.
+- **Actions:** at most one logo-red primary per state, for that state's next step (upload, upload again, or refresh status). Replacing a live video is only a secondary button. "Upload again" beside refresh is set as an arrow-link-style text button.
+- **Messages:** the page's notices and client errors follow the Form Message rules. A provider's English error text is isolated in `<bdi>` on its own line.
+
+### Lesson Player
+Video.js v10's packaged Compat skin with HLS, shared by the admin preview and the student lesson page. Only its public properties are themed: 2px corners, logo red accent with white on it, Assistant, and a white focus ring (it is drawn on the dark video, where ink would vanish). Labels come from the Hebrew pack; the player group is named after the lesson. In RTL the controls keep their order and the timeline runs left to right. A failed load shows a Form Message-style alert with a "reload page" text button, since an expired signed link is the usual cause. A notice-board skin is later work.
+
 ## Do's and Don'ts
 
 ### Do:

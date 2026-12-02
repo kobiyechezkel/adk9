@@ -1,7 +1,6 @@
 "use server";
 
 import type { AuthError } from "@supabase/supabase-js";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeReturnTo } from "@/lib/auth/return-to";
 import {
@@ -13,6 +12,7 @@ import {
   type FieldErrors,
 } from "@/lib/auth/validate";
 import { isSupabaseConfigured } from "@/lib/env";
+import { siteUrl } from "@/lib/site-url";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthFormState = {
@@ -41,14 +41,6 @@ function messageFor(error: AuthError): string {
     default:
       return GENERIC;
   }
-}
-
-/** Absolute site URL for links inside auth emails. */
-async function siteUrl(): Promise<string> {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (fromEnv) return fromEnv;
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 }
 
 async function homeFor(userId: string, supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>): Promise<string> {

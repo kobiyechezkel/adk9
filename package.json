@@ -10,16 +10,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@opennextjs/cloudflare": "^1.20.19",
+    "@mux/upchunk": "^3.5.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "@videojs/hlsjs-video": "^10.7.0",
+    "@videojs/react": "^10.7.0",
+    "jose": "^6.2.18",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -40,8 +39,7 @@
     "supabase": "^3.4.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^5.1.1",
-    "wrangler": "^4.169.1"
+    "vitest": "^5.1.1"
   },
   "packageManager": "pnpm@12.23.0"
 }

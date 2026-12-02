@@ -6,6 +6,7 @@ import { requireSupabasePublicEnv } from "@/lib/env";
 /**
  * Service-role client: BYPASSES RLS. Server-only. Use only for trusted server work
  * (payment webhooks, admin assignment, delivery jobs), and never pass user input into it unchecked.
+ * Exception: admin-checked server code may call apply_video_status through it (src/lib/apply-video-status.ts).
  */
 export function createSupabaseAdminClient() {
   const { url } = requireSupabasePublicEnv();

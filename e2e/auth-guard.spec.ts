@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Guests (no session cookie) are sent from guarded areas to the login page, with the page they asked for in `next`.
-const GUARDED = ["/learn", "/account", "/admin", "/admin/leads?page=2"];
+const GUARDED = ["/learn", "/account", "/admin", "/admin/leads?page=2", "/admin/courses/x/lessons/y"];
 
 for (const path of GUARDED) {
   test(`a guest is sent from ${path} to /login?next=`, async ({ page }) => {
