@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { applyVideoStatus } from "@/lib/apply-video-status";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createUpload, type VideoStatus } from "@/lib/mux";
 import { siteUrl } from "@/lib/site-url";
@@ -85,4 +86,20 @@ export async function refreshVideoStatus(videoId: string): Promise<{ ok: true; s
   }
   revalidatePath(`/admin/courses/${video.lesson.course_id}/lessons/${video.lesson.id}`);
   return { ok: true, status };
+}
+
+/**
+ * Marks an attempt failed after the browser upload broke off (UpChunk gave up), so the panel offers
+ * "upload again" instead of waiting on an upload that will never arrive. A no-op once the row is final.
+ * Admin-checked server code calling apply_video_status through the admin client (design exception).
+ */
+export async function markUploadFailed(videoId: string): Promise<{ ok: true } | Fail> {
+  if (!(await isAdmin())) return NOT_ALLOWED;
+  try {
+    await applyVideoStatus(videoId, { status: "failed", error: "ההעלאה נקטעה לפני שהסתיימה" });
+  } catch (e) {
+    console.error(JSON.stringify({ at: "markUploadFailed", videoId, error: String(e) }));
+    return { ok: false, message: CANT_CHECK };
+  }
+  return { ok: true };
 }

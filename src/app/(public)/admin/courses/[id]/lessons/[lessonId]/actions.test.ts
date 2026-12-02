@@ -28,7 +28,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers(origin ? { ori
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
 
-const { createVideoUpload, refreshVideoStatus } = await import("./actions");
+const { createVideoUpload, markUploadFailed, refreshVideoStatus } = await import("./actions");
 const { syncVideoStatus } = await import("./sync-video-status");
 
 const LESSON = "11111111-1111-4111-8111-111111111111";
@@ -162,5 +162,19 @@ describe("refreshVideoStatus", () => {
     maybeSingle.mockResolvedValue({ data: PENDING_ROW });
     getVideoState.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
     expect(await refreshVideoStatus(VIDEO)).toEqual({ ok: false, message: "לא ניתן לבדוק סטטוס כעת" });
+  });
+});
+
+describe("markUploadFailed", () => {
+  it("refuses a non-admin", async () => {
+    getCurrentUser.mockResolvedValue({ id: "u", role: "student" });
+    expect(await markUploadFailed(VIDEO)).toEqual({ ok: false, message: "אין הרשאה" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("records the attempt as failed with a Hebrew reason", async () => {
+    rpc.mockResolvedValue({ data: "failed", error: null });
+    expect(await markUploadFailed(VIDEO)).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledWith("apply_video_status", expect.objectContaining({ p_video_id: VIDEO, p_status: "failed" }));
   });
 });
