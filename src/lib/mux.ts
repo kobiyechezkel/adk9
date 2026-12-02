@@ -4,7 +4,7 @@ import type { Database } from "@/lib/supabase/database.types";
 
 /**
  * The only module that knows about Mux (design: docs/designs/lesson-video-pipeline.md, step 4).
- * Plain fetch + WebCrypto + jose, no Mux SDK, so it runs on Node and on Cloudflare Workers.
+ * Plain fetch + WebCrypto + jose, no Mux SDK.
  * Mux codes are mapped to our three statuses here and never reach the database.
  */
 

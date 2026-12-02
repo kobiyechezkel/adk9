@@ -48,10 +48,5 @@ next-env.d.ts
 /playwright/.cache/
 handoff/
 
-# OpenNext
-.open-next
-
-# wrangler files
-.wrangler
+# Local secrets file left from the removed Cloudflare setup; keep it out of git
 .dev.vars*
-!.dev.vars.example
