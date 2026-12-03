@@ -52,14 +52,20 @@ async function loadPanelData(lessonId: string) {
   // Every stale pending attempt, not only the latest: an older one hidden behind a newer failed upload
   // would otherwise never be recorded as ready, and without a webhook it could never go live.
   const supabase = await createSupabaseServerClient();
-  const { data: stale } = await supabase
+  const { data: stale, error } = await supabase
     .from("videos")
     .select("id, upload_id")
     .eq("lesson_id", lessonId)
     .eq("status", "pending")
     .lt("created_at", new Date(Date.now() - REFRESH_AFTER_MS).toISOString());
+  if (error) {
+    console.error(JSON.stringify({ at: "lessonPage.stale", lessonId, error: error.message }));
+    notice = "לא ניתן לבדוק סטטוס כעת";
+  }
   const sync = await syncPendingVideos(stale ?? [], AbortSignal.timeout(3000));
-  if (sync.failed) notice = "לא ניתן לבדוק סטטוס כעת";
+  // Only the attempt the panel shows gets the notice: an older one Mux can't answer for (say, after a key
+  // change) would otherwise show it on every load with no way to clear it. Its failure is still logged.
+  if (lesson.attempts[0] && sync.failedIds.includes(lesson.attempts[0].id)) notice = "לא ניתן לבדוק סטטוס כעת";
   if (sync.changed) lesson = (await loadLesson(lessonId)) ?? lesson;
 
   let playbackUrl: string | null = null;

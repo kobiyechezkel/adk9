@@ -602,7 +602,7 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
             *   Any other type gives `update: null`.
         *   **Malformed payloads.** Invalid JSON, a missing `data`, or a handled event without its required fields gives `update: null` and `malformed: true`. The required fields for `ready` are `data.id` and `data.playback_ids[0].id`.
     *   **`signedPlaybackUrl(playbackId: string, ttlSeconds: number)`:**
-        *   Signs with `jose` `SignJWT`. The header is `{ alg: "RS256", kid: MUX_SIGNING_KEY_ID }`, and the claims are `{ sub: playbackId, aud: "v", exp }`. The key is imported with `importPKCS8`.
+        *   Signs with `jose` `SignJWT`. The header is `{ alg: "RS256", kid: MUX_SIGNING_KEY_ID }`, and the claims are `{ sub: playbackId, aud: "v", exp, kid }` (Mux documents `kid` as a body claim too). The key is imported with `importPKCS8`.
         *   Returns `https://stream.mux.com/{playbackId}.m3u8?token={jwt}`.
     *   **Constant `PREVIEW_TOKEN_TTL_SECONDS = 7200`.**
 

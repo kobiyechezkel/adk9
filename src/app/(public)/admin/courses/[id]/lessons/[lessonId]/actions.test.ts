@@ -109,7 +109,7 @@ describe("syncPendingVideos", () => {
       ],
       AbortSignal.timeout(1000),
     );
-    expect(result).toEqual({ changed: true, failed: true });
+    expect(result).toEqual({ changed: true, failedIds: ["older"] });
     expect(getVideoState).toHaveBeenCalledTimes(2);
     expect(rpc).toHaveBeenCalledTimes(1);
   });
@@ -118,7 +118,7 @@ describe("syncPendingVideos", () => {
     getVideoState.mockResolvedValue({ ...READY_STATE, status: "pending", playbackId: null });
     expect(await syncPendingVideos([{ id: VIDEO, upload_id: "up_1" }], AbortSignal.timeout(1000))).toEqual({
       changed: false,
-      failed: false,
+      failedIds: [],
     });
   });
 });

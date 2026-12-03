@@ -23,20 +23,21 @@ export async function syncVideoStatus(video: { id: string; upload_id: string }, 
 /**
  * Syncs several pending attempts at once (apply_video_status locks the lesson row, so they serialize safely).
  * Logs each failed check instead of throwing. `changed`: some attempt reached ready or failed.
+ * `failedIds`: the attempts whose check threw.
  */
 export async function syncPendingVideos(
   videos: { id: string; upload_id: string }[],
   signal: AbortSignal,
-): Promise<{ changed: boolean; failed: boolean }> {
+): Promise<{ changed: boolean; failedIds: string[] }> {
   const results = await Promise.allSettled(videos.map((video) => syncVideoStatus(video, signal)));
   let changed = false;
-  let failed = false;
+  const failedIds: string[] = [];
   results.forEach((r, i) => {
     if (r.status === "fulfilled") changed ||= r.value !== "pending";
     else {
-      failed = true;
+      failedIds.push(videos[i].id);
       console.error(JSON.stringify({ at: "syncPendingVideos", videoId: videos[i].id, error: String(r.reason) }));
     }
   });
-  return { changed, failed };
+  return { changed, failedIds };
 }

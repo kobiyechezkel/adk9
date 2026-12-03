@@ -46,7 +46,8 @@ function signingKey(raw) {
 
 function playbackToken(env, playbackId, expSeconds) {
   const header = { alg: "RS256", typ: "JWT", kid: need(env, "MUX_SIGNING_KEY_ID") };
-  const payload = { sub: playbackId, aud: "v", exp: expSeconds };
+  // Same claims as signedPlaybackUrl in src/lib/mux.ts, kid included, so this tests what the app sends.
+  const payload = { sub: playbackId, aud: "v", exp: expSeconds, kid: header.kid };
   const input = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
   const sig = createSign("RSA-SHA256").update(input).sign(signingKey(need(env, "MUX_SIGNING_PRIVATE_KEY")));
   return `${input}.${b64url(sig)}`;
@@ -75,9 +76,11 @@ async function webhook(env, videoId) {
 
   // Default: asset.errored, which marks the row failed without moving the lesson's video pointer.
   // --ready <playbackId> sends asset.ready instead; use a REAL playback id, since the row may go live.
+  // videos.asset_id is unique: a fixed id would make every run after the first fail with a 500.
+  const assetId = `manual-check-${videoId}`;
   const event = readyPlayback
-    ? { type: "video.asset.ready", data: { id: "manual-check-asset", passthrough: videoId, playback_ids: [{ id: readyPlayback }], duration: 60 } }
-    : { type: "video.asset.errored", data: { id: "manual-check-asset", passthrough: videoId, errors: { messages: ["Manual CUJ 4 check"] } } };
+    ? { type: "video.asset.ready", data: { id: assetId, passthrough: videoId, playback_ids: [{ id: readyPlayback }], duration: 60 } }
+    : { type: "video.asset.errored", data: { id: assetId, passthrough: videoId, errors: { messages: ["Manual CUJ 4 check"] } } };
   const body = JSON.stringify({ id: "manual-check-event-1", ...event });
 
   console.log(`POST ${url}  (${event.type}, video ${videoId})\n`);
@@ -108,8 +111,8 @@ async function token(env, playbackId) {
 }
 
 const [cmd, value] = process.argv.slice(2);
-const env = loadEnv();
 try {
+  const env = cmd === "webhook" || cmd === "token" ? loadEnv() : null;
   if (cmd === "webhook") await webhook(env, value);
   else if (cmd === "token") await token(env, value);
   else console.log("Usage:\n  node scripts/mux-checks.mjs webhook <videoId> [--url ...] [--ready <playbackId>]\n  node scripts/mux-checks.mjs token <playbackId>");
