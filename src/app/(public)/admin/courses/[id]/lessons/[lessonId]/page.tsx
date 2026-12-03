@@ -5,7 +5,7 @@ import { AreaPage, AreaPending } from "@/components/area-page";
 import { requireAdmin } from "@/lib/auth/session";
 import { PREVIEW_TOKEN_TTL_SECONDS, signedPlaybackUrl, UUID } from "@/lib/mux";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { syncVideoStatus } from "./sync-video-status";
+import { syncPendingVideos } from "./sync-video-status";
 import { VideoPanel } from "./video-panel";
 
 export const metadata: Metadata = { title: "שיעור | ניהול", robots: { index: false } };
@@ -32,7 +32,9 @@ async function loadLesson(lessonId: string) {
       "id, title, course_id, current:videos!lessons_current_video_id_fkey(id, status, playback_id), attempts:videos!videos_lesson_id_fkey(id, status, error, upload_id, created_at)",
     )
     .eq("id", lessonId)
+    // Same tie order as apply_video_status.
     .order("created_at", { referencedTable: "attempts", ascending: false })
+    .order("id", { referencedTable: "attempts", ascending: false })
     .limit(1, { referencedTable: "attempts" })
     .maybeSingle();
   return data;
@@ -47,16 +49,18 @@ async function loadPanelData(lessonId: string) {
   if (!lesson) return null;
   let notice: string | null = null;
 
-  const pending = lesson.attempts[0];
-  if (pending?.status === "pending" && Date.now() - Date.parse(pending.created_at) > REFRESH_AFTER_MS) {
-    try {
-      const status = await syncVideoStatus(pending, AbortSignal.timeout(3000));
-      if (status !== "pending") lesson = (await loadLesson(lessonId)) ?? lesson;
-    } catch (e) {
-      console.error(JSON.stringify({ at: "lessonPage.refresh", videoId: pending.id, error: String(e) }));
-      notice = "לא ניתן לבדוק סטטוס כעת";
-    }
-  }
+  // Every stale pending attempt, not only the latest: an older one hidden behind a newer failed upload
+  // would otherwise never be recorded as ready, and without a webhook it could never go live.
+  const supabase = await createSupabaseServerClient();
+  const { data: stale } = await supabase
+    .from("videos")
+    .select("id, upload_id")
+    .eq("lesson_id", lessonId)
+    .eq("status", "pending")
+    .lt("created_at", new Date(Date.now() - REFRESH_AFTER_MS).toISOString());
+  const sync = await syncPendingVideos(stale ?? [], AbortSignal.timeout(3000));
+  if (sync.failed) notice = "לא ניתן לבדוק סטטוס כעת";
+  if (sync.changed) lesson = (await loadLesson(lessonId)) ?? lesson;
 
   let playbackUrl: string | null = null;
   const current = lesson.current;

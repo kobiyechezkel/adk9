@@ -2,7 +2,7 @@
 
 import type { UpChunk } from "@mux/upchunk";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { LessonPlayer } from "@/components/lesson-player";
 import { buttonClasses } from "@/components/ui/button-link";
 import type { VideoStatus } from "@/lib/mux";
@@ -23,6 +23,7 @@ export type VideoPanelProps = {
 type Upload = { percent: number; paused: boolean; offline: boolean; sending: boolean };
 
 const UPLOAD_FAILED = "ההעלאה נכשלה, נסה שוב";
+const CANT_START = "לא ניתן להתחיל העלאה כעת";
 
 /** Status line per state: the headline Kobi reads first, and the line under it. */
 function statusCopy(state: PanelState, props: VideoPanelProps, upload: Upload | null): { title: string; detail: ReactNode } {
@@ -65,6 +66,10 @@ export function VideoPanel(props: VideoPanelProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const statusLine = useRef<HTMLParagraphElement>(null);
   const chunk = useRef<UpChunk | null>(null);
+  // False while the page is hidden or gone: an upload still being set up must not start once nobody can see or stop it.
+  const alive = useRef(true);
+  /** The attempt being uploaded, so leaving the page can record it as failed. */
+  const inFlight = useRef<string | null>(null);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -102,7 +107,19 @@ export function VideoPanel(props: VideoPanelProps) {
     };
   }, [uploading]);
 
-  useEffect(() => () => chunk.current?.abort(), []);
+  // Next hides a page you leave (Activity) instead of unmounting it, so state survives: without this reset,
+  // coming back would show "uploading" with dead controls. Layout effect: runs before the page is hidden.
+  useLayoutEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      chunk.current?.abort();
+      chunk.current = null;
+      if (inFlight.current) void markUploadFailed(inFlight.current).catch(() => {});
+      inFlight.current = null;
+      setUpload(null);
+    };
+  }, []);
 
   function pickFile() {
     setError(null);
@@ -117,30 +134,49 @@ export function VideoPanel(props: VideoPanelProps) {
     setError(null);
     setInfo(null);
     setUpload({ percent: 0, paused: false, offline: false, sending: false });
-    const started = await createVideoUpload(lessonId, { name: file.name, size: file.size, type: file.type });
+    // A rejected action (lost signal, server down) must not leave the panel stuck on "uploading".
+    const started = await createVideoUpload(lessonId, { name: file.name, size: file.size, type: file.type }).catch(
+      () => ({ ok: false as const, message: CANT_START }),
+    );
     if (!started.ok) {
       setUpload(null);
       return setError(started.message);
     }
 
-    const { createUpload } = await import("@mux/upchunk");
+    let createUpload: typeof import("@mux/upchunk").createUpload;
+    try {
+      if (!alive.current) throw new Error("unmounted");
+      ({ createUpload } = await import("@mux/upchunk"));
+      if (!alive.current) throw new Error("unmounted");
+    } catch {
+      // The pending row would otherwise wait 24 h for Mux to time the upload out.
+      void markUploadFailed(started.videoId).catch(() => {});
+      setUpload(null);
+      setError(UPLOAD_FAILED);
+      router.refresh();
+      return;
+    }
     // 30 attempts 5 s apart: about 2.5 minutes of lost signal is retried before the upload gives up.
     const up = createUpload({ endpoint: started.uploadUrl, file, attempts: 30, delayBeforeAttempt: 5 });
     chunk.current = up;
+    inFlight.current = started.videoId;
     setUpload((u) => u && { ...u, sending: true });
     up.on("progress", (e) => setUpload((u) => u && { ...u, percent: Math.floor(e.detail as number), offline: false }));
     up.on("offline", () => setUpload((u) => u && { ...u, offline: true }));
     up.on("online", () => setUpload((u) => u && { ...u, offline: false }));
     up.on("success", () => {
       chunk.current = null;
+      inFlight.current = null;
       setUpload(null);
       // The server page re-renders with the new attempt, shown as processing until Mux finishes.
       router.refresh();
     });
     up.on("error", async () => {
       chunk.current = null;
+      inFlight.current = null;
       // Record the attempt as failed, so the panel offers "upload again" rather than waiting on it.
-      await markUploadFailed(started.videoId);
+      // Offline, this rejects too; the row stays pending and the page-load refresh settles it later.
+      await markUploadFailed(started.videoId).catch(() => {});
       setUpload(null);
       setError(UPLOAD_FAILED);
       router.refresh();
@@ -163,6 +199,8 @@ export function VideoPanel(props: VideoPanelProps) {
       const result = await refreshVideoStatus(latest.id);
       if (!result.ok) setError(result.message);
       else if (result.status === "pending") setInfo("עדיין בעיבוד. נבדק עכשיו.");
+      // A webhook may have finished it since this page loaded; re-render with the final state.
+      else router.refresh();
     });
   }
 
