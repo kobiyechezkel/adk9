@@ -50,3 +50,7 @@ handoff/
 
 # Local secrets file left from the removed Cloudflare setup; keep it out of git
 .dev.vars*
+
+# Mux dashboard downloads (API token, signing key): secrets, copy the values into .env.local and delete the file
+mux-access-token-*.env
+mux-signing-key-*.pem

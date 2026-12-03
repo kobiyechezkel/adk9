@@ -29,7 +29,7 @@ const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath }));
 
 const { createVideoUpload, markUploadFailed, refreshVideoStatus } = await import("./actions");
-const { syncVideoStatus } = await import("./sync-video-status");
+const { syncPendingVideos, syncVideoStatus } = await import("./sync-video-status");
 
 const LESSON = "11111111-1111-4111-8111-111111111111";
 const COURSE = "22222222-2222-4222-8222-222222222222";
@@ -98,6 +98,31 @@ describe("createVideoUpload", () => {
   });
 });
 
+describe("syncPendingVideos", () => {
+  it("checks every attempt, records the ready one and reports the failed check", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getVideoState.mockRejectedValueOnce(new Error("mux down")).mockResolvedValueOnce(READY_STATE);
+    const result = await syncPendingVideos(
+      [
+        { id: "older", upload_id: "up_0" },
+        { id: VIDEO, upload_id: "up_1" },
+      ],
+      AbortSignal.timeout(1000),
+    );
+    expect(result).toEqual({ changed: true, failedIds: ["older"] });
+    expect(getVideoState).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports no change while everything is still pending", async () => {
+    getVideoState.mockResolvedValue({ ...READY_STATE, status: "pending", playbackId: null });
+    expect(await syncPendingVideos([{ id: VIDEO, upload_id: "up_1" }], AbortSignal.timeout(1000))).toEqual({
+      changed: false,
+      failedIds: [],
+    });
+  });
+});
+
 describe("syncVideoStatus", () => {
   it("writes nothing while Mux is pending", async () => {
     getVideoState.mockResolvedValue({ ...READY_STATE, status: "pending", playbackId: null });
@@ -137,10 +162,11 @@ describe("refreshVideoStatus", () => {
     expect(await refreshVideoStatus(VIDEO)).toEqual({ ok: false, message: "הסרטון לא נמצא" });
   });
 
-  it("returns a final status without calling Mux", async () => {
+  it("returns a final status without calling Mux, and re-renders the page", async () => {
     maybeSingle.mockResolvedValue({ data: { ...PENDING_ROW, status: "failed" } });
     expect(await refreshVideoStatus(VIDEO)).toEqual({ ok: true, status: "failed" });
     expect(getVideoState).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith(`/admin/courses/${COURSE}/lessons/${LESSON}`);
   });
 
   it("records a ready result and revalidates the lesson page", async () => {

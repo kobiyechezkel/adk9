@@ -229,7 +229,7 @@ function signingKeyPem(raw: string): string {
 export async function signedPlaybackUrl(playbackId: string, ttlSeconds: number): Promise<string> {
   const { MUX_SIGNING_KEY_ID, MUX_SIGNING_PRIVATE_KEY } = muxEnv("MUX_SIGNING_KEY_ID", "MUX_SIGNING_PRIVATE_KEY");
   const key = await importPKCS8(signingKeyPem(MUX_SIGNING_PRIVATE_KEY), "RS256");
-  const token = await new SignJWT({})
+  const token = await new SignJWT({ kid: MUX_SIGNING_KEY_ID }) // Mux documents kid as a body claim too
     .setProtectedHeader({ alg: "RS256", kid: MUX_SIGNING_KEY_ID })
     .setSubject(playbackId)
     .setAudience("v")

@@ -75,7 +75,12 @@ export async function refreshVideoStatus(videoId: string): Promise<{ ok: true; s
     .eq("id", videoId)
     .maybeSingle();
   if (!video) return { ok: false, message: "הסרטון לא נמצא" };
-  if (video.status !== "pending") return { ok: true, status: video.status };
+  const path = `/admin/courses/${video.lesson.course_id}/lessons/${video.lesson.id}`;
+  // Already final (a webhook got there first): re-render so the panel shows it.
+  if (video.status !== "pending") {
+    revalidatePath(path);
+    return { ok: true, status: video.status };
+  }
 
   let status: VideoStatus;
   try {
@@ -84,7 +89,7 @@ export async function refreshVideoStatus(videoId: string): Promise<{ ok: true; s
     console.error(JSON.stringify({ at: "refreshVideoStatus", videoId, error: String(e) }));
     return { ok: false, message: CANT_CHECK };
   }
-  revalidatePath(`/admin/courses/${video.lesson.course_id}/lessons/${video.lesson.id}`);
+  revalidatePath(path);
   return { ok: true, status };
 }
 

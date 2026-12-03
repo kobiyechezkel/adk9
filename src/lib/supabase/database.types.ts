@@ -1,4 +1,4 @@
-// Generated from the live schema: pnpm exec supabase gen types --lang=typescript --linked
+// Generated from the live schema: pnpm exec supabase gen types --lang=typescript --remote
 // Regenerate after every migration; do not edit by hand.
 export type Json =
   | string
