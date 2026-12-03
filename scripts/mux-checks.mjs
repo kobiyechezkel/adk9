@@ -5,23 +5,15 @@
 //   node scripts/mux-checks.mjs webhook <videoId> [--url http://localhost:3000/api/webhooks/mux] [--ready <playbackId>]
 //   node scripts/mux-checks.mjs token <playbackId>
 //
-// No dependencies: node:crypto + fetch (Node 18+).
+// No dependencies: node:crypto, node:util parseEnv + fetch (Node 20.12+).
 import { createHmac, createSign, createPrivateKey } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 
 const ENV_FILE = process.env.MUX_CHECKS_ENV ?? new URL("../.env.local", import.meta.url);
 
-function loadEnv() {
-  const env = {};
-  for (const line of readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (!m) continue;
-    let v = m[2];
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-    env[m[1]] = v;
-  }
-  return env;
-}
+// Node's own dotenv parser: multi-line quoted values (a PEM), comments and trailing spaces, as Next reads them.
+const loadEnv = () => parseEnv(readFileSync(ENV_FILE, "utf8"));
 
 function need(env, name) {
   const v = env[name]?.trim();
@@ -104,9 +96,9 @@ async function token(env, playbackId) {
 
   console.log(`GET ${base}\n`);
   let ok = report("no token", await status(base), 403);
-  ok = report("token expired 60 s ago", await status(`${base}?token=${playbackToken(env, playbackId, now - 60)}`), 403);
+  ok = report("token expired 60 s ago", await status(`${base}?token=${playbackToken(env, playbackId, now - 60)}`), 403) && ok;
   // Control: a fresh token must work, or the two 403s above prove nothing.
-  ok = report("valid token (5 min)", await status(`${base}?token=${playbackToken(env, playbackId, now + 300)}`), 200);
+  ok = report("valid token (5 min)", await status(`${base}?token=${playbackToken(env, playbackId, now + 300)}`), 200) && ok;
   process.exitCode = ok ? 0 : 1;
 }
 

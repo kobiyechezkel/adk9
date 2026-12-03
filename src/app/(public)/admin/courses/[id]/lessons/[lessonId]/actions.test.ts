@@ -162,10 +162,11 @@ describe("refreshVideoStatus", () => {
     expect(await refreshVideoStatus(VIDEO)).toEqual({ ok: false, message: "הסרטון לא נמצא" });
   });
 
-  it("returns a final status without calling Mux", async () => {
+  it("returns a final status without calling Mux, and re-renders the page", async () => {
     maybeSingle.mockResolvedValue({ data: { ...PENDING_ROW, status: "failed" } });
     expect(await refreshVideoStatus(VIDEO)).toEqual({ ok: true, status: "failed" });
     expect(getVideoState).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith(`/admin/courses/${COURSE}/lessons/${LESSON}`);
   });
 
   it("records a ready result and revalidates the lesson page", async () => {

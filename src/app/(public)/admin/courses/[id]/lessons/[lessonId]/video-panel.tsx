@@ -71,7 +71,9 @@ export function VideoPanel(props: VideoPanelProps) {
   const generation = useRef(0);
   /** The attempt being uploaded, so leaving the page can record it as failed. */
   const inFlight = useRef<string | null>(null);
+  /** UpChunk's raw progress. It counts bytes still on the wire, so only 100 means every byte left the browser. */
   const percent = useRef(0);
+  const visible = useRef(true);
   /** Leaving interrupted an upload: on return, re-read the server's view of it. */
   const interrupted = useRef(false);
   const [upload, setUpload] = useState<Upload | null>(null);
@@ -114,11 +116,13 @@ export function VideoPanel(props: VideoPanelProps) {
   // Next hides a page you leave (Activity) instead of unmounting it, so state survives: without this reset,
   // coming back would show "uploading" with dead controls. Layout effect: runs before the page is hidden.
   useLayoutEffect(() => {
+    visible.current = true;
     if (interrupted.current) {
       interrupted.current = false;
       router.refresh();
     }
     return () => {
+      visible.current = false;
       generation.current += 1;
       const id = inFlight.current;
       chunk.current?.abort();
@@ -126,9 +130,9 @@ export function VideoPanel(props: VideoPanelProps) {
       inFlight.current = null;
       if (id) {
         interrupted.current = true;
-        // Near 100% Mux may already have the whole file, and a failed row is final: leave it pending
-        // for the page-load check to settle.
-        if (percent.current < 99) void markUploadFailed(id).catch(() => {});
+        // Once every byte has been sent Mux may already have the whole file, and a failed row is final:
+        // leave it pending for the page-load check to settle. (99.999: float error on a full sum.)
+        if (percent.current < 99.999) void markUploadFailed(id).catch(() => {});
       }
       setUpload(null);
     };
@@ -136,8 +140,11 @@ export function VideoPanel(props: VideoPanelProps) {
 
   /** Left the page while this upload was starting: record the attempt failed, quietly, since leaving was on purpose. */
   function abandon(videoId: string) {
-    interrupted.current = true;
-    void markUploadFailed(videoId).then(() => router.refresh(), () => {});
+    void markUploadFailed(videoId).then(() => {
+      // Back already: refresh now. Still away: the layout effect refreshes on return.
+      if (visible.current) router.refresh();
+      else interrupted.current = true;
+    }, () => {});
   }
 
   function pickFile() {
@@ -184,8 +191,8 @@ export function VideoPanel(props: VideoPanelProps) {
     inFlight.current = started.videoId;
     setUpload((u) => u && { ...u, sending: true });
     up.on("progress", (e) => {
-      const p = Math.floor(e.detail as number);
-      percent.current = p;
+      percent.current = e.detail as number;
+      const p = Math.floor(percent.current);
       setUpload((u) => u && { ...u, percent: p, offline: false });
     });
     up.on("offline", () => setUpload((u) => u && { ...u, offline: true }));
@@ -225,8 +232,6 @@ export function VideoPanel(props: VideoPanelProps) {
       const result = await refreshVideoStatus(latest.id);
       if (!result.ok) setError(result.message);
       else if (result.status === "pending") setInfo("עדיין בעיבוד. נבדק עכשיו.");
-      // A webhook may have finished it since this page loaded; re-render with the final state.
-      else router.refresh();
     });
   }
 

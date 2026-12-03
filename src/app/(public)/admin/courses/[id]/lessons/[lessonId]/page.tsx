@@ -57,7 +57,10 @@ async function loadPanelData(lessonId: string) {
     .select("id, upload_id")
     .eq("lesson_id", lessonId)
     .eq("status", "pending")
-    .lt("created_at", new Date(Date.now() - REFRESH_AFTER_MS).toISOString());
+    .lt("created_at", new Date(Date.now() - REFRESH_AFTER_MS).toISOString())
+    // Newest few only: abandoned uploads stay pending for 24 h and must not multiply the Mux calls per load.
+    .order("created_at", { ascending: false })
+    .limit(3);
   if (error) {
     console.error(JSON.stringify({ at: "lessonPage.stale", lessonId, error: error.message }));
     notice = "לא ניתן לבדוק סטטוס כעת";
