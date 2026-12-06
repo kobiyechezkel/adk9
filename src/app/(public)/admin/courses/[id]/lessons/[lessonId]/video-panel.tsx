@@ -140,11 +140,13 @@ export function VideoPanel(props: VideoPanelProps) {
 
   /** Left the page while this upload was starting: record the attempt failed, quietly, since leaving was on purpose. */
   function abandon(videoId: string) {
-    void markUploadFailed(videoId).then(() => {
-      // Back already: refresh now. Still away: the layout effect refreshes on return.
-      if (visible.current) router.refresh();
-      else interrupted.current = true;
-    }, () => {});
+    void markUploadFailed(videoId).catch(() => {}).then(afterLeaving);
+  }
+
+  /** Re-read the server's view of an attempt the user left: now if back already, else on return. */
+  function afterLeaving() {
+    if (visible.current) router.refresh();
+    else interrupted.current = true;
   }
 
   function pickFile() {
@@ -177,6 +179,7 @@ export function VideoPanel(props: VideoPanelProps) {
     try {
       ({ createUpload } = await import("@mux/upchunk"));
     } catch {
+      if (left()) return abandon(started.videoId);
       // The pending row would otherwise wait 24 h for Mux to time the upload out.
       void markUploadFailed(started.videoId).catch(() => {});
       setUpload(null);
@@ -210,6 +213,8 @@ export function VideoPanel(props: VideoPanelProps) {
       // Record the attempt as failed, so the panel offers "upload again" rather than waiting on it.
       // Offline, this rejects too; the row stays pending and the page-load refresh settles it later.
       await markUploadFailed(started.videoId).catch(() => {});
+      // Left while recording it: a newer upload may own the panel now, so leave its state alone.
+      if (left()) return afterLeaving();
       setUpload(null);
       setError(UPLOAD_FAILED);
       router.refresh();
