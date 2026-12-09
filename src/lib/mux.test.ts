@@ -217,6 +217,7 @@ describe("signedPlaybackUrl", () => {
 
     expect(decodeProtectedHeader(token)).toEqual({ alg: "RS256", kid: "key_1" });
     const { payload } = await jwtVerify(token, publicKey, { audience: "v", subject: "pb_1" });
+    expect(payload.kid).toBe("key_1");
     const secondsLeft = payload.exp! - Math.floor(Date.now() / 1000);
     expect(secondsLeft).toBeGreaterThan(7190);
     expect(secondsLeft).toBeLessThanOrEqual(7200);

@@ -279,7 +279,7 @@ All grants are explicit, as in the existing migrations. A missing grant to `serv
     *   The timeline runs left to right. Labels are Hebrew, and the control bar follows the RTL page (see Decisions Made During Drafting).
     *   The `src`-only contract is provisional. Sprint 6 owns the decision on what happens when a token expires during a long session.
 *   **Admin preview.** The lesson page checks for an admin and gets a signed playback URL for the current video from `mux.ts` (valid 2 hours). It passes the URL to `<LessonPlayer>`. Drafts get one too.
-    *   The page is rendered per request, because it reads the session cookie. `cacheComponents` is off in this project.
+    *   The page is rendered per request: `cacheComponents` is on, and the auth read calls `await connection()`, so the session check runs at request time.
     *   The signed URL is never put in a cache.
     *   Sprint 6 renders the same component on the lesson page after the student's entitlement check.
 *   **Video panel on `/admin/courses/[id]/lessons/[lessonId]`.** It shows the current video in the player. It also shows the latest attempt with its status and Mux's error text, and buttons to upload and to refresh status. The rest of the lesson editor belongs to the editor design. Until then, test lessons are created with SQL. The panel's UI is built with `/impeccable`.
@@ -602,7 +602,7 @@ The checkpoints set the order of the work. Step numbers are labels. There is no 
             *   Any other type gives `update: null`.
         *   **Malformed payloads.** Invalid JSON, a missing `data`, or a handled event without its required fields gives `update: null` and `malformed: true`. The required fields for `ready` are `data.id` and `data.playback_ids[0].id`.
     *   **`signedPlaybackUrl(playbackId: string, ttlSeconds: number)`:**
-        *   Signs with `jose` `SignJWT`. The header is `{ alg: "RS256", kid: MUX_SIGNING_KEY_ID }`, and the claims are `{ sub: playbackId, aud: "v", exp }`. The key is imported with `importPKCS8`.
+        *   Signs with `jose` `SignJWT`. The header is `{ alg: "RS256", kid: MUX_SIGNING_KEY_ID }`, and the claims are `{ sub: playbackId, aud: "v", exp, kid }` (Mux documents `kid` as a body claim too). The key is imported with `importPKCS8`.
         *   Returns `https://stream.mux.com/{playbackId}.m3u8?token={jwt}`.
     *   **Constant `PREVIEW_TOKEN_TTL_SECONDS = 7200`.**
 

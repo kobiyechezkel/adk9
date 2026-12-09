@@ -2,7 +2,7 @@
 
 import type { UpChunk } from "@mux/upchunk";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { LessonPlayer } from "@/components/lesson-player";
 import { buttonClasses } from "@/components/ui/button-link";
 import type { VideoStatus } from "@/lib/mux";
@@ -23,6 +23,7 @@ export type VideoPanelProps = {
 type Upload = { percent: number; paused: boolean; offline: boolean; sending: boolean };
 
 const UPLOAD_FAILED = "ההעלאה נכשלה, נסה שוב";
+const CANT_START = "לא ניתן להתחיל העלאה כעת";
 
 /** Status line per state: the headline Kobi reads first, and the line under it. */
 function statusCopy(state: PanelState, props: VideoPanelProps, upload: Upload | null): { title: string; detail: ReactNode } {
@@ -65,6 +66,16 @@ export function VideoPanel(props: VideoPanelProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const statusLine = useRef<HTMLParagraphElement>(null);
   const chunk = useRef<UpChunk | null>(null);
+  // Bumped each time the page is hidden or left. An upload still being set up compares it after each await,
+  // so leaving and coming back during setup still counts as leaving.
+  const generation = useRef(0);
+  /** The attempt being uploaded, so leaving the page can record it as failed. */
+  const inFlight = useRef<string | null>(null);
+  /** UpChunk's raw progress. It counts bytes still on the wire, so only 100 means every byte left the browser. */
+  const percent = useRef(0);
+  const visible = useRef(true);
+  /** Leaving interrupted an upload: on return, re-read the server's view of it. */
+  const interrupted = useRef(false);
   const [upload, setUpload] = useState<Upload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -102,7 +113,41 @@ export function VideoPanel(props: VideoPanelProps) {
     };
   }, [uploading]);
 
-  useEffect(() => () => chunk.current?.abort(), []);
+  // Next hides a page you leave (Activity) instead of unmounting it, so state survives: without this reset,
+  // coming back would show "uploading" with dead controls. Layout effect: runs before the page is hidden.
+  useLayoutEffect(() => {
+    visible.current = true;
+    if (interrupted.current) {
+      interrupted.current = false;
+      router.refresh();
+    }
+    return () => {
+      visible.current = false;
+      generation.current += 1;
+      const id = inFlight.current;
+      chunk.current?.abort();
+      chunk.current = null;
+      inFlight.current = null;
+      if (id) {
+        interrupted.current = true;
+        // Once every byte has been sent Mux may already have the whole file, and a failed row is final:
+        // leave it pending for the page-load check to settle. (99.999: float error on a full sum.)
+        if (percent.current < 99.999) void markUploadFailed(id).catch(() => {});
+      }
+      setUpload(null);
+    };
+  }, [router]);
+
+  /** Left the page while this upload was starting: record the attempt failed, quietly, since leaving was on purpose. */
+  function abandon(videoId: string) {
+    void markUploadFailed(videoId).catch(() => {}).then(afterLeaving);
+  }
+
+  /** Re-read the server's view of an attempt the user left: now if back already, else on return. */
+  function afterLeaving() {
+    if (visible.current) router.refresh();
+    else interrupted.current = true;
+  }
 
   function pickFile() {
     setError(null);
@@ -116,31 +161,60 @@ export function VideoPanel(props: VideoPanelProps) {
 
     setError(null);
     setInfo(null);
+    const gen = generation.current;
+    const left = () => generation.current !== gen;
+    percent.current = 0;
     setUpload({ percent: 0, paused: false, offline: false, sending: false });
-    const started = await createVideoUpload(lessonId, { name: file.name, size: file.size, type: file.type });
+    // A rejected action (lost signal, server down) must not leave the panel stuck on "uploading".
+    const started = await createVideoUpload(lessonId, { name: file.name, size: file.size, type: file.type }).catch(
+      () => ({ ok: false as const, message: CANT_START }),
+    );
+    if (left()) return started.ok ? abandon(started.videoId) : undefined;
     if (!started.ok) {
       setUpload(null);
       return setError(started.message);
     }
 
-    const { createUpload } = await import("@mux/upchunk");
+    let createUpload: typeof import("@mux/upchunk").createUpload;
+    try {
+      ({ createUpload } = await import("@mux/upchunk"));
+    } catch {
+      if (left()) return abandon(started.videoId);
+      // The pending row would otherwise wait 24 h for Mux to time the upload out.
+      void markUploadFailed(started.videoId).catch(() => {});
+      setUpload(null);
+      setError(UPLOAD_FAILED);
+      router.refresh();
+      return;
+    }
+    if (left()) return abandon(started.videoId);
     // 30 attempts 5 s apart: about 2.5 minutes of lost signal is retried before the upload gives up.
     const up = createUpload({ endpoint: started.uploadUrl, file, attempts: 30, delayBeforeAttempt: 5 });
     chunk.current = up;
+    inFlight.current = started.videoId;
     setUpload((u) => u && { ...u, sending: true });
-    up.on("progress", (e) => setUpload((u) => u && { ...u, percent: Math.floor(e.detail as number), offline: false }));
+    up.on("progress", (e) => {
+      percent.current = e.detail as number;
+      const p = Math.floor(percent.current);
+      setUpload((u) => u && { ...u, percent: p, offline: false });
+    });
     up.on("offline", () => setUpload((u) => u && { ...u, offline: true }));
     up.on("online", () => setUpload((u) => u && { ...u, offline: false }));
     up.on("success", () => {
       chunk.current = null;
+      inFlight.current = null;
       setUpload(null);
       // The server page re-renders with the new attempt, shown as processing until Mux finishes.
       router.refresh();
     });
     up.on("error", async () => {
       chunk.current = null;
+      inFlight.current = null;
       // Record the attempt as failed, so the panel offers "upload again" rather than waiting on it.
-      await markUploadFailed(started.videoId);
+      // Offline, this rejects too; the row stays pending and the page-load refresh settles it later.
+      await markUploadFailed(started.videoId).catch(() => {});
+      // Left while recording it: a newer upload may own the panel now, so leave its state alone.
+      if (left()) return afterLeaving();
       setUpload(null);
       setError(UPLOAD_FAILED);
       router.refresh();

@@ -5,23 +5,15 @@
 //   node scripts/mux-checks.mjs webhook <videoId> [--url http://localhost:3000/api/webhooks/mux] [--ready <playbackId>]
 //   node scripts/mux-checks.mjs token <playbackId>
 //
-// No dependencies: node:crypto + fetch (Node 18+).
+// No dependencies: node:crypto, node:util parseEnv + fetch (Node 20.12+).
 import { createHmac, createSign, createPrivateKey } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 
 const ENV_FILE = process.env.MUX_CHECKS_ENV ?? new URL("../.env.local", import.meta.url);
 
-function loadEnv() {
-  const env = {};
-  for (const line of readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (!m) continue;
-    let v = m[2];
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-    env[m[1]] = v;
-  }
-  return env;
-}
+// Node's own dotenv parser: multi-line quoted values (a PEM), comments and trailing spaces, as Next reads them.
+const loadEnv = () => parseEnv(readFileSync(ENV_FILE, "utf8"));
 
 function need(env, name) {
   const v = env[name]?.trim();
@@ -46,7 +38,8 @@ function signingKey(raw) {
 
 function playbackToken(env, playbackId, expSeconds) {
   const header = { alg: "RS256", typ: "JWT", kid: need(env, "MUX_SIGNING_KEY_ID") };
-  const payload = { sub: playbackId, aud: "v", exp: expSeconds };
+  // Same claims as signedPlaybackUrl in src/lib/mux.ts, kid included, so this tests what the app sends.
+  const payload = { sub: playbackId, aud: "v", exp: expSeconds, kid: header.kid };
   const input = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
   const sig = createSign("RSA-SHA256").update(input).sign(signingKey(need(env, "MUX_SIGNING_PRIVATE_KEY")));
   return `${input}.${b64url(sig)}`;
@@ -75,9 +68,11 @@ async function webhook(env, videoId) {
 
   // Default: asset.errored, which marks the row failed without moving the lesson's video pointer.
   // --ready <playbackId> sends asset.ready instead; use a REAL playback id, since the row may go live.
+  // videos.asset_id is unique: a fixed id would make every run after the first fail with a 500.
+  const assetId = `manual-check-${videoId}`;
   const event = readyPlayback
-    ? { type: "video.asset.ready", data: { id: "manual-check-asset", passthrough: videoId, playback_ids: [{ id: readyPlayback }], duration: 60 } }
-    : { type: "video.asset.errored", data: { id: "manual-check-asset", passthrough: videoId, errors: { messages: ["Manual CUJ 4 check"] } } };
+    ? { type: "video.asset.ready", data: { id: assetId, passthrough: videoId, playback_ids: [{ id: readyPlayback }], duration: 60 } }
+    : { type: "video.asset.errored", data: { id: assetId, passthrough: videoId, errors: { messages: ["Manual CUJ 4 check"] } } };
   const body = JSON.stringify({ id: "manual-check-event-1", ...event });
 
   console.log(`POST ${url}  (${event.type}, video ${videoId})\n`);
@@ -101,15 +96,15 @@ async function token(env, playbackId) {
 
   console.log(`GET ${base}\n`);
   let ok = report("no token", await status(base), 403);
-  ok = report("token expired 60 s ago", await status(`${base}?token=${playbackToken(env, playbackId, now - 60)}`), 403);
+  ok = report("token expired 60 s ago", await status(`${base}?token=${playbackToken(env, playbackId, now - 60)}`), 403) && ok;
   // Control: a fresh token must work, or the two 403s above prove nothing.
-  ok = report("valid token (5 min)", await status(`${base}?token=${playbackToken(env, playbackId, now + 300)}`), 200);
+  ok = report("valid token (5 min)", await status(`${base}?token=${playbackToken(env, playbackId, now + 300)}`), 200) && ok;
   process.exitCode = ok ? 0 : 1;
 }
 
 const [cmd, value] = process.argv.slice(2);
-const env = loadEnv();
 try {
+  const env = cmd === "webhook" || cmd === "token" ? loadEnv() : null;
   if (cmd === "webhook") await webhook(env, value);
   else if (cmd === "token") await token(env, value);
   else console.log("Usage:\n  node scripts/mux-checks.mjs webhook <videoId> [--url ...] [--ready <playbackId>]\n  node scripts/mux-checks.mjs token <playbackId>");
