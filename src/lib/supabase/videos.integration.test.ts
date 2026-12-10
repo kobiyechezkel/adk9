@@ -305,10 +305,16 @@ describe.skipIf(!enabled)("courses, lessons and videos", () => {
       expect(videos.error?.code).toBe(PERMISSION_DENIED);
     });
 
-    it("a student sees no rows in any of the three tables", async () => {
-      await newVideo(await newLesson("published"));
-      for (const table of ["courses", "lessons", "videos"] as const) {
-        const { data, error } = await clients.student.from(table).select("id");
+    it("a student sees no rows of the draft test course, its lessons or videos", async () => {
+      const lesson = await newLesson("published");
+      await newVideo(lesson);
+      // Filtered to this test's rows: other runs (and real content) may have published courses.
+      const results = await Promise.all([
+        clients.student.from("courses").select("id").eq("id", courseId),
+        clients.student.from("lessons").select("id").eq("course_id", courseId),
+        clients.student.from("videos").select("id").eq("lesson_id", lesson),
+      ]);
+      for (const { data, error } of results) {
         expect(error).toBeNull();
         expect(data).toEqual([]);
       }

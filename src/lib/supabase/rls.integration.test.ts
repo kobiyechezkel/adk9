@@ -166,3 +166,326 @@ describe.skipIf(!enabled)("RLS: profiles and entitlements", () => {
     expect(error).not.toBeNull();
   });
 });
+
+/**
+ * Catalog vs private content (docs/designs/sprint-4-content.md §1-§3, item 4).
+ * Rows are created and removed through the service role. The published test course exists only
+ * for the length of this run; no public page reads the catalog yet, so nothing caches it.
+ */
+// Many sequential calls to the hosted project per test; 5 s is too short when files run in parallel.
+describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 }, () => {
+  const run = randomUUID().slice(0, 8);
+  const password = `Cat-${randomUUID()}`;
+  const ids = {} as Record<Who, string>;
+  const clients = {} as Record<Who, Client>;
+  let guest: Client;
+  let service: Client;
+  const course = {} as Record<"published" | "draft" | "archived", string>;
+  const lesson = {} as Record<"published" | "draftInPublished" | "publishedInDraft", string>;
+  const article = {} as Record<"published" | "draft", string>;
+  const lessonFilePath = `lessons/rls-${run}/notes.pdf`;
+  const coverPath = `articles/rls-${run}/cover.png`;
+  const extraArticles: string[] = [];
+  const extraCourses: string[] = [];
+  const uploaded: string[] = [];
+
+  async function insertOne(table: "courses" | "lessons" | "articles", row: Record<string, unknown>): Promise<string> {
+    const { data, error } = await service.from(table).insert(row as never).select("id").single();
+    if (error) throw error;
+    return (data as unknown as { id: string }).id;
+  }
+
+  beforeAll(async () => {
+    service = createClient<Database>(url!, serviceKey!, noSession);
+    guest = createClient<Database>(url!, publishableKey!, noSession);
+
+    for (const who of ["a", "b", "admin"] as const) {
+      const { data, error } = await service.auth.admin.createUser({
+        email: `rls-catalog-${run}-${who}@example.com`,
+        password,
+        email_confirm: true,
+      });
+      if (error || !data.user) throw error ?? new Error("createUser failed");
+      ids[who] = data.user.id;
+    }
+    const promoted = await service.from("profiles").update({ role: "admin" }).eq("id", ids.admin);
+    if (promoted.error) throw promoted.error;
+
+    course.published = await insertOne("courses", {
+      slug: `rls-cat-${run}-pub`, title: "RLS catalog test", status: "published", price_agorot: 100,
+    });
+    course.draft = await insertOne("courses", { slug: `rls-cat-${run}-draft`, title: "RLS draft" });
+    course.archived = await insertOne("courses", {
+      slug: `rls-cat-${run}-arch`, title: "RLS archived", status: "archived",
+    });
+
+    lesson.published = await insertOne("lessons", {
+      course_id: course.published, slug: "pub", title: "Published lesson", status: "published",
+    });
+    lesson.draftInPublished = await insertOne("lessons", { course_id: course.published, slug: "draft", title: "Draft lesson" });
+    lesson.publishedInDraft = await insertOne("lessons", {
+      course_id: course.draft, slug: "pub", title: "Published lesson, draft course", status: "published",
+    });
+
+    const privateRows = await Promise.all([
+      service.from("lesson_bodies").insert({ lesson_id: lesson.published, body: "Private lesson text" }),
+      service.from("lesson_files").insert({
+        lesson_id: lesson.published, storage_path: lessonFilePath, file_name: "notes.pdf",
+        mime_type: "application/pdf", size_bytes: 5,
+      }),
+      service.from("videos").insert({ id: randomUUID(), lesson_id: lesson.published, upload_id: `rls-cat-${run}` }),
+      service.from("entitlements").insert([
+        { user_id: ids.a, kind: "trial", course_id: course.published },
+        { user_id: ids.b, kind: "purchase", course_id: course.published },
+      ]),
+    ]);
+    for (const { error } of privateRows) if (error) throw error;
+
+    article.published = await insertOne("articles", {
+      slug: `rls-art-${run}-pub`, title: "RLS article", status: "published", cover_path: coverPath, cover_alt: "test",
+    });
+    article.draft = await insertOne("articles", { slug: `rls-art-${run}-draft`, title: "RLS draft article" });
+
+    // storage-js takes the type from the Blob and ignores the contentType option for Blob bodies.
+    const pdf = await service.storage.from("lesson-files").upload(lessonFilePath, new Blob(["%PDF-"], { type: "application/pdf" }));
+    if (pdf.error) throw pdf.error;
+    const png = await service.storage.from("article-images").upload(coverPath, new Blob(["png"], { type: "image/png" }));
+    if (png.error) throw png.error;
+
+    for (const who of ["a", "b", "admin"] as const) {
+      const client = createClient<Database>(url!, publishableKey!, noSession);
+      const { error } = await client.auth.signInWithPassword({ email: `rls-catalog-${run}-${who}@example.com`, password });
+      if (error) throw error;
+      clients[who] = client;
+    }
+  }, 90_000);
+
+  afterAll(async () => {
+    // Shared hosted project: unpublish first, so a failed cleanup never leaves a public test course.
+    const errors: unknown[] = [];
+    const step = async (p: PromiseLike<{ error: unknown }>) => {
+      const { error } = await p;
+      if (error) errors.push(error);
+    };
+    if (course.published) await step(service.from("courses").update({ status: "draft" }).eq("id", course.published));
+    if (article.published) await step(service.from("articles").update({ status: "draft" }).eq("id", article.published));
+    // Foreign keys are `restrict`. Users first (cascades to their entitlements), then content, children first.
+    await step(service.storage.from("lesson-files").remove([lessonFilePath, ...uploaded]));
+    await step(service.storage.from("article-images").remove([coverPath]));
+    await Promise.all(Object.values(ids).map((id) => step(service.auth.admin.deleteUser(id))));
+    const lessons = Object.values(lesson);
+    await step(service.from("lesson_files").delete().in("lesson_id", lessons));
+    await step(service.from("lesson_bodies").delete().in("lesson_id", lessons));
+    await step(service.from("videos").delete().in("lesson_id", lessons));
+    await step(service.from("lessons").delete().in("course_id", Object.values(course)));
+    await step(service.from("courses").delete().in("id", [...Object.values(course), ...extraCourses]));
+    await step(service.from("articles").delete().in("id", [...Object.values(article), ...extraArticles]));
+    if (errors.length) throw new Error(`catalog RLS cleanup left rows behind: ${JSON.stringify(errors)}`);
+  }, 90_000);
+
+  const readers = () => ({ guest, "student a": clients.a, "student b": clients.b });
+
+  it("guest and both students read only the published course, lesson and article", async () => {
+    for (const [who, client] of Object.entries(readers())) {
+      const courses = await client.from("courses").select("id").in("id", Object.values(course));
+      expect(courses.error, who).toBeNull();
+      expect(courses.data, who).toEqual([{ id: course.published }]);
+
+      const lessons = await client.from("lessons").select("id").in("id", Object.values(lesson));
+      expect(lessons.error, who).toBeNull();
+      expect(lessons.data, who).toEqual([{ id: lesson.published }]);
+
+      const articles = await client.from("articles").select("id").in("id", Object.values(article));
+      expect(articles.error, who).toBeNull();
+      expect(articles.data, who).toEqual([{ id: article.published }]);
+    }
+  });
+
+  it("nobody but admin reads lesson_bodies, lesson_files or videos", async () => {
+    for (const table of ["lesson_bodies", "lesson_files", "videos"] as const) {
+      const g = await guest.from(table).select("lesson_id");
+      expect(g.error?.code, `guest ${table}`).toBe(PERMISSION_DENIED);
+      for (const who of ["a", "b"] as const) {
+        const s = await clients[who].from(table).select("lesson_id").eq("lesson_id", lesson.published);
+        expect(s.error, `${who} ${table}`).toBeNull();
+        expect(s.data, `${who} ${table}`).toEqual([]);
+      }
+    }
+  });
+
+  it("guest and students cannot insert into the catalog or private tables", async () => {
+    for (const [who, client] of Object.entries(readers())) {
+      const inserts = await Promise.all([
+        client.from("courses").insert({ slug: `rls-hack-${run}`, title: "x" }),
+        client.from("lessons").insert({ course_id: course.published, slug: "hack", title: "x" }),
+        client.from("articles").insert({ slug: `rls-hack-${run}`, title: "x" }),
+        client.from("lesson_bodies").insert({ lesson_id: lesson.draftInPublished, body: "x" }),
+        client.from("lesson_files").insert({
+          lesson_id: lesson.published, storage_path: `hack-${run}`, file_name: "x", mime_type: "x", size_bytes: 1,
+        }),
+      ]);
+      for (const { error } of inserts) expect(error?.code, who).toBe(PERMISSION_DENIED);
+    }
+  });
+
+  it("guest and students cannot update the catalog or private tables", async () => {
+    const g = await guest.from("courses").update({ title: "Hacked" }).eq("id", course.published);
+    expect(g.error?.code).toBe(PERMISSION_DENIED);
+    for (const who of ["a", "b"] as const) {
+      // Students hold the column grant (shared with admin), so RLS hides the rows: zero rows change.
+      const updates = await Promise.all([
+        clients[who].from("courses").update({ title: "Hacked" }).eq("id", course.published).select("id"),
+        clients[who].from("lessons").update({ title: "Hacked" }).eq("id", lesson.published).select("id"),
+        clients[who].from("articles").update({ title: "Hacked" }).eq("id", article.published).select("id"),
+        clients[who].from("lesson_bodies").update({ body: "Hacked" }).eq("lesson_id", lesson.published).select("lesson_id"),
+      ]);
+      for (const { data } of updates) expect(data ?? [], who).toEqual([]);
+      const del = await clients[who].from("lesson_files").delete().eq("lesson_id", lesson.published).select("id");
+      expect(del.data ?? [], who).toEqual([]);
+    }
+    const check = await service.from("courses").select("title").eq("id", course.published).single();
+    expect(check.data?.title).toBe("RLS catalog test");
+    const body = await service.from("lesson_bodies").select("body").eq("lesson_id", lesson.published).single();
+    expect(body.data?.body).toBe("Private lesson text");
+    const files = await service.from("lesson_files").select("id").eq("lesson_id", lesson.published);
+    expect(files.data).toHaveLength(1);
+  });
+
+  it("each student reads only their own entitlements", async () => {
+    const a = await clients.a.from("entitlements").select("user_id").eq("course_id", course.published);
+    expect(a.data).toEqual([{ user_id: ids.a }]);
+    const b = await clients.b.from("entitlements").select("user_id").eq("course_id", course.published);
+    expect(b.data).toEqual([{ user_id: ids.b }]);
+  });
+
+  it("admin reads every row and writes the content tables", async () => {
+    const admin = clients.admin;
+    expect((await admin.from("courses").select("id").in("id", Object.values(course))).data).toHaveLength(3);
+    expect((await admin.from("lessons").select("id").in("id", Object.values(lesson))).data).toHaveLength(3);
+    expect((await admin.from("articles").select("id").in("id", Object.values(article))).data).toHaveLength(2);
+    expect((await admin.from("lesson_bodies").select("body").eq("lesson_id", lesson.published)).data).toEqual([
+      { body: "Private lesson text" },
+    ]);
+    expect((await admin.from("lesson_files").select("id").eq("lesson_id", lesson.published)).data).toHaveLength(1);
+
+    const course1 = await admin
+      .from("courses")
+      .update({ description: "תיאור", audience: "בעלי גורים", price_agorot: 14900 })
+      .eq("id", course.draft)
+      .select("price_agorot");
+    expect(course1.error).toBeNull();
+    expect(course1.data).toEqual([{ price_agorot: 14900 }]);
+
+    const body = await admin
+      .from("lesson_bodies")
+      .upsert({ lesson_id: lesson.draftInPublished, body: "טקסט" })
+      .select("body");
+    expect(body.error).toBeNull();
+    const again = await admin
+      .from("lesson_bodies")
+      .upsert({ lesson_id: lesson.draftInPublished, body: "טקסט מעודכן" })
+      .select("body");
+    expect(again.data).toEqual([{ body: "טקסט מעודכן" }]);
+
+    const art = await admin.from("articles").insert({ slug: `rls-art-${run}-admin`, title: "Admin article" }).select("id").single();
+    expect(art.error).toBeNull();
+    extraArticles.push(art.data!.id);
+    const upd = await admin.from("articles").update({ summary: "סיכום" }).eq("id", art.data!.id).select("summary");
+    expect(upd.data).toEqual([{ summary: "סיכום" }]);
+  });
+
+  it("admin cannot delete courses, lessons or articles", async () => {
+    const results = await Promise.all([
+      clients.admin.from("courses").delete().eq("id", course.archived),
+      clients.admin.from("lessons").delete().eq("id", lesson.draftInPublished),
+      clients.admin.from("articles").delete().eq("id", article.draft),
+    ]);
+    for (const { error } of results) expect(error?.code).toBe(PERMISSION_DENIED);
+  });
+
+  it("publishing a course without a price fails", async () => {
+    const id = await insertOne("courses", { slug: `rls-cat-${run}-noprice`, title: "No price" });
+    extraCourses.push(id);
+    const { error } = await clients.admin.from("courses").update({ status: "published" }).eq("id", id);
+    expect(error?.message).toContain("courses_published_needs_price");
+  });
+
+  it("a bad slug fails on each catalog table", async () => {
+    const results = await Promise.all([
+      clients.admin.from("courses").insert({ slug: "Bad Slug", title: "x" }),
+      clients.admin.from("lessons").insert({ course_id: course.draft, slug: "גורים", title: "x" }),
+      clients.admin.from("articles").insert({ slug: "bad--slug", title: "x" }),
+    ]);
+    expect(results.map((r) => r.error?.message ?? "")).toEqual([
+      expect.stringContaining("courses_slug_format"),
+      expect.stringContaining("lessons_slug_format"),
+      expect.stringContaining("articles_slug_format"),
+    ]);
+  });
+
+  it("articles.published_at is set on first publish and never moves", async () => {
+    const id = await insertOne("articles", {
+      slug: `rls-art-${run}-pubat`, title: "x", published_at: "2000-01-01T00:00:00Z",
+    });
+    extraArticles.push(id);
+    const read = async () => (await service.from("articles").select("published_at").eq("id", id).single()).data!.published_at;
+    expect(await read()).toBeNull(); // a draft can't carry a date, even one sent by the service role
+
+    await service.from("articles").update({ status: "published" }).eq("id", id);
+    const first = await read();
+    expect(first).not.toBeNull();
+
+    await service.from("articles").update({ status: "draft" }).eq("id", id);
+    await service.from("articles").update({ status: "published", published_at: "2000-01-01T00:00:00Z" }).eq("id", id);
+    expect(await read()).toBe(first);
+  });
+
+  it("guest can't read a lesson file but can read an article cover", async () => {
+    const file = await guest.storage.from("lesson-files").download(lessonFilePath);
+    expect(file.error).not.toBeNull();
+    const signed = await guest.storage.from("lesson-files").createSignedUrl(lessonFilePath, 60);
+    expect(signed.error).not.toBeNull();
+
+    const {
+      data: { publicUrl },
+    } = guest.storage.from("article-images").getPublicUrl(coverPath);
+    const res = await fetch(publicUrl);
+    expect(res.status).toBe(200);
+  });
+
+  it("a student can't read or upload lesson files", async () => {
+    const file = await clients.a.storage.from("lesson-files").download(lessonFilePath);
+    expect(file.error).not.toBeNull();
+    const upload = await clients.a.storage.from("lesson-files").createSignedUploadUrl(`lessons/rls-${run}/hack.pdf`);
+    expect(upload.error).not.toBeNull();
+  });
+
+  it("admin uploads through a signed URL, reads its info and removes it", async () => {
+    const path = `lessons/rls-${run}/admin.pdf`;
+    uploaded.push(path);
+    const storage = clients.admin.storage.from("lesson-files");
+    const signed = await storage.createSignedUploadUrl(path);
+    expect(signed.error).toBeNull();
+    const up = await storage.uploadToSignedUrl(path, signed.data!.token, new Blob(["%PDF-1"], { type: "application/pdf" }));
+    expect(up.error).toBeNull();
+
+    const info = await storage.info(path);
+    expect(info.error).toBeNull();
+    expect(info.data?.size).toBe(6);
+    expect(info.data?.contentType).toBe("application/pdf");
+
+    const removed = await storage.remove([path]);
+    expect(removed.error).toBeNull();
+    expect(removed.data).toHaveLength(1);
+  });
+
+  it("the bucket rejects a type outside its list", async () => {
+    const path = `lessons/rls-${run}/bad.exe`;
+    uploaded.push(path);
+    const signed = await clients.admin.storage.from("lesson-files").createSignedUploadUrl(path);
+    const up = await clients.admin.storage
+      .from("lesson-files")
+      .uploadToSignedUrl(path, signed.data!.token, new Blob(["x"], { type: "application/octet-stream" }));
+    expect(up.error).not.toBeNull();
+  });
+});
