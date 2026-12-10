@@ -41,10 +41,56 @@ export type Database = {
   }
   public: {
     Tables: {
-      courses: {
+      articles: {
         Row: {
+          body: string
+          cover_alt: string
+          cover_path: string | null
           created_at: string
           id: string
+          published_at: string | null
+          slug: string
+          status: Database["public"]["Enums"]["content_status"]
+          summary: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          cover_alt?: string
+          cover_path?: string | null
+          created_at?: string
+          id?: string
+          published_at?: string | null
+          slug: string
+          status?: Database["public"]["Enums"]["content_status"]
+          summary?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          cover_alt?: string
+          cover_path?: string | null
+          created_at?: string
+          id?: string
+          published_at?: string | null
+          slug?: string
+          status?: Database["public"]["Enums"]["content_status"]
+          summary?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      courses: {
+        Row: {
+          audience: string
+          created_at: string
+          description: string
+          id: string
+          price_agorot: number | null
           slug: string
           sort_order: number
           status: Database["public"]["Enums"]["content_status"]
@@ -53,8 +99,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           created_at?: string
+          description?: string
           id?: string
+          price_agorot?: number | null
           slug: string
           sort_order?: number
           status?: Database["public"]["Enums"]["content_status"]
@@ -62,8 +111,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          audience?: string
           created_at?: string
+          description?: string
           id?: string
+          price_agorot?: number | null
           slug?: string
           sort_order?: number
           status?: Database["public"]["Enums"]["content_status"]
@@ -110,6 +162,75 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_bodies: {
+        Row: {
+          body: string
+          lesson_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          lesson_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          lesson_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_bodies_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_files: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          lesson_id: string
+          mime_type: string
+          size_bytes: number
+          sort_order: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          id?: string
+          lesson_id: string
+          mime_type: string
+          size_bytes: number
+          sort_order?: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          lesson_id?: string
+          mime_type?: string
+          size_bytes?: number
+          sort_order?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_files_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
             referencedColumns: ["id"]
           },
         ]

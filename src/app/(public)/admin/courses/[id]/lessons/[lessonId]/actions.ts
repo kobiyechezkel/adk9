@@ -3,22 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { applyVideoStatus } from "@/lib/apply-video-status";
-import { getCurrentUser } from "@/lib/auth/session";
+import { isAdmin, NOT_ALLOWED, type Fail } from "@/lib/auth/admin-action";
 import { createUpload, type VideoStatus } from "@/lib/mux";
 import { siteUrl } from "@/lib/site-url";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkVideoFile } from "@/lib/video-upload";
 import { syncVideoStatus } from "./sync-video-status";
 
-type Fail = { ok: false; message: string };
-
-const NOT_ALLOWED: Fail = { ok: false, message: "אין הרשאה" };
 const CANT_START = "לא ניתן להתחיל העלאה כעת";
 const CANT_CHECK = "לא ניתן לבדוק סטטוס כעת";
-
-async function isAdmin(): Promise<boolean> {
-  return (await getCurrentUser())?.role === "admin";
-}
 
 /** The browser's origin, if it is this site or listed in MUX_UPLOAD_ORIGINS. Mux only accepts the upload from it. */
 async function allowedOrigin(): Promise<string | null> {
