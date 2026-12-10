@@ -292,12 +292,17 @@ describe.skipIf(!enabled)("courses, lessons and videos", () => {
   });
 
   describe("access", () => {
-    it("a guest cannot read any of the three tables", async () => {
+    it("a guest sees no draft course or its lessons, and cannot read videos", async () => {
+      await newLesson("published"); // published, but its course is a draft, so still hidden
       const guest = createClient<Database>(url!, publishableKey!, noSession);
-      for (const table of ["courses", "lessons", "videos"] as const) {
-        const { error } = await guest.from(table).select("id");
-        expect(error?.code).toBe(PERMISSION_DENIED);
-      }
+      const courses = await guest.from("courses").select("id").eq("id", courseId);
+      const lessons = await guest.from("lessons").select("id").eq("course_id", courseId);
+      expect(courses.error).toBeNull();
+      expect(courses.data).toEqual([]);
+      expect(lessons.error).toBeNull();
+      expect(lessons.data).toEqual([]);
+      const videos = await guest.from("videos").select("id");
+      expect(videos.error?.code).toBe(PERMISSION_DENIED);
     });
 
     it("a student sees no rows in any of the three tables", async () => {
