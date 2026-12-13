@@ -14,7 +14,11 @@ const karantina = Karantina({
   subsets: ["hebrew", "latin"],
 });
 
+// Canonical and Open Graph URLs. Unset (today), they stay relative; set on Netlify at launch (Sprint 10).
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+
 export const metadata: Metadata = {
+  ...(siteUrl && { metadataBase: new URL(siteUrl) }),
   title: {
     default: "אלפא דוג",
     template: "%s | אלפא דוג",

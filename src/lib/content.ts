@@ -11,9 +11,11 @@ export function isValidSlug(slug: string): boolean {
 }
 
 const ILS = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS" });
+const ILS_WHOLE = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
 
+/** Whole shekels print without ".00" (149 ₪); anything else keeps agorot (149.50 ₪). */
 export function formatPrice(agorot: number): string {
-  return ILS.format(agorot / 100);
+  return (agorot % 100 === 0 ? ILS_WHOLE : ILS).format(agorot / 100);
 }
 
 /** Shekel input ("149", "149.9", "149,90") to agorot. Null for anything else, including negatives. */
@@ -22,6 +24,14 @@ export function parseShekelsToAgorot(input: string): number | null {
   if (!m) return null;
   const agorot = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
   return Number.isSafeInteger(agorot) && agorot <= 2_147_483_647 ? agorot : null; // price_agorot is a Postgres integer
+}
+
+/** The audience line is the hook on the course notice (decisions.md #29); the database checks the same cap. */
+export const AUDIENCE_MAX = 60;
+
+/** Characters as Postgres char_length counts them (code points), so the app and the database agree. */
+export function charLength(s: string): number {
+  return [...s].length;
 }
 
 export const SUMMARY_LENGTH = 160;

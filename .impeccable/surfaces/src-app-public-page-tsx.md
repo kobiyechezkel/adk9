@@ -26,3 +26,7 @@ FIRST VIEWPORT: mobile — bordeaux header (logo start, menu end), one white fly
 FORM: neighbourhood notice board with tear-off tabs, candidate 6 of my 7 grounded directions; seed:c5806bb27823f606. Raises: bordeaux reserved for action (paper automata); fixed three-tier course notice: problem hook / course name / what you get (pulp rack); one fixed row grid for course and lesson rows (split-flap); state never by colour alone (silk canopy). Signature interaction: a pressed tab peels slightly along its perforation before navigating; none under reduced motion.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Revision, 2026-12-13 (checkpoint c, Orel)
+
+The hero course notice now shows the first published course from the database (audience line as the hook, title, price · lesson count, link) and is hidden when none is published (decisions.md #27). Being short, it sits fully above the fold on desktop rather than cut by it; accepted as an adaptation.

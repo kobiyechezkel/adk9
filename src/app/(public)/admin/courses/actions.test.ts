@@ -90,6 +90,28 @@ describe("updateCourse", () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it("rejects an audience line over 60 characters without writing", async () => {
+    const r = await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", audience: "א".repeat(61) }));
+    expect(r.fieldErrors).toEqual({ audience: expect.stringContaining("60") });
+    expect(db.writes("courses", "update")).toEqual([]);
+  });
+
+  it("accepts an audience line of exactly 60 characters", async () => {
+    db.queue("courses", { data: [{ id: COURSE }] });
+    const r = await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", audience: "א".repeat(60) }));
+    expect(r.ok).toBe(true);
+  });
+
+  it("maps the database audience rules (published needs one, at most 60)", async () => {
+    db.queue(
+      "courses",
+      { error: { message: 'violates check constraint "courses_published_needs_audience"' } },
+      { error: { message: 'violates check constraint "courses_audience_length"' } },
+    );
+    expect((await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", audience: "" }))).fieldErrors).toEqual({ audience: expect.any(String) });
+    expect((await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", audience: "x" }))).fieldErrors).toEqual({ audience: expect.any(String) });
+  });
+
   it("maps clearing the price of a published course", async () => {
     db.queue("courses", { error: { message: 'violates check constraint "courses_published_needs_price"' } });
     const r = await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", price: "" }));
@@ -99,18 +121,29 @@ describe("updateCourse", () => {
 
 describe("setCourseStatus", () => {
   it("rejects a transition outside the table without writing", async () => {
-    db.queue("courses", { data: { status: "archived" } });
+    db.queue("courses", { data: { status: "archived", audience: "" } });
     expect((await setCourseStatus(COURSE, "published")).ok).toBe(false);
     expect(db.writes("courses", "update")).toEqual([]);
   });
 
   it("explains a publish without a price", async () => {
-    db.queue("courses", { data: { status: "draft" } }, { error: { message: 'violates check constraint "courses_published_needs_price"' } });
+    db.queue("courses", { data: { status: "draft", audience: "גור חדש?" } }, { error: { message: 'violates check constraint "courses_published_needs_price"' } });
     expect(await setCourseStatus(COURSE, "published")).toEqual({ ok: false, message: expect.stringContaining("מחיר") });
   });
 
+  it("refuses to publish without an audience line, without writing", async () => {
+    db.queue("courses", { data: { status: "draft", audience: "  " } });
+    expect(await setCourseStatus(COURSE, "published")).toEqual({ ok: false, message: expect.stringContaining("למי הקורס מתאים") });
+    expect(db.writes("courses", "update")).toEqual([]);
+  });
+
+  it("explains the database audience rule if it fires first (a save meanwhile)", async () => {
+    db.queue("courses", { data: { status: "draft", audience: "גור חדש?" } }, { error: { message: 'violates check constraint "courses_published_needs_audience"' } });
+    expect(await setCourseStatus(COURSE, "published")).toEqual({ ok: false, message: expect.stringContaining("למי הקורס מתאים") });
+  });
+
   it("publishes and expires the catalog cache", async () => {
-    db.queue("courses", { data: { status: "draft" } }, { data: [{ id: COURSE }] });
+    db.queue("courses", { data: { status: "draft", audience: "גור חדש?" } }, { data: [{ id: COURSE }] });
     expect(await setCourseStatus(COURSE, "published")).toEqual({ ok: true });
     expect(db.writes("courses", "update")).toEqual([{ status: "published" }]);
     expect(updateTag).toHaveBeenCalledWith("content");
@@ -119,7 +152,7 @@ describe("setCourseStatus", () => {
 
 describe("setCourseStatus, changed meanwhile", () => {
   it("writes only if the status is still the one it read, and says so when it is not", async () => {
-    db.queue("courses", { data: { status: "draft" } }, { data: [] });
+    db.queue("courses", { data: { status: "draft", audience: "" } }, { data: [] });
     expect(await setCourseStatus(COURSE, "archived")).toEqual({ ok: false, message: expect.stringContaining("השתנה") });
     expect(db.calls.at(-1)?.ops).toContainEqual(["eq", ["status", "draft"]]);
     expect(updateTag).not.toHaveBeenCalled();

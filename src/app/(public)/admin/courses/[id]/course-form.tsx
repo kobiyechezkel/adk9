@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { Field, FormMessage, SubmitButton, useFocusFirstInvalid } from "@/components/auth/form-parts";
-import type { ContentStatus } from "@/lib/content";
+import { AUDIENCE_MAX, type ContentStatus } from "@/lib/content";
 import { setCourseStatus, updateCourse } from "../actions";
 import { StatusStrip } from "../status-strip";
 
@@ -17,6 +17,12 @@ export type CourseFields = {
   price: string;
   status: ContentStatus;
 };
+
+/** Price and audience line are both required to publish (the audience is the hook on the public notice, decisions.md #29). */
+function publishBlocked({ price, audience }: { price: string; audience: string }): string | null {
+  const missing = [!price && "לקבוע מחיר", !audience.trim() && "לכתוב למי הקורס מתאים"].filter(Boolean);
+  return missing.length ? `כדי לפרסם צריך ${missing.join(" ו")} ולשמור.` : null;
+}
 
 /** The status strip and the course form share one "unsaved changes" flag, so a status change never skips a save. */
 export function CourseEditor({ course }: { course: CourseFields }) {
@@ -38,7 +44,7 @@ export function CourseEditor({ course }: { course: CourseFields }) {
         noun="הקורס"
         setStatus={(to) => setCourseStatus(course.id, to)}
         dirty={dirty}
-        publishBlocked={course.price ? null : "כדי לפרסם צריך לקבוע מחיר ולשמור."}
+        publishBlocked={publishBlocked(course)}
       >
         <ArrowLink href={`/admin/courses/${course.id}/preview`}>תצוגה מקדימה</ArrowLink>
       </StatusStrip>
@@ -76,8 +82,8 @@ export function CourseEditor({ course }: { course: CourseFields }) {
             required={false}
             defaultValue={v.audience}
             error={state.fieldErrors?.audience}
-            maxLength={200}
-            hint="שורה אחת, למשל: לבעלי גורים עד גיל שנה"
+            maxLength={AUDIENCE_MAX}
+            hint={`שורה קצרה, עד ${AUDIENCE_MAX} תווים, שמופיעה באותיות גדולות בראש כרטיס הקורס באתר, למשל: גור חדש בבית? צריך אותה כדי לפרסם.`}
           />
           <Field
             label="תיאור"

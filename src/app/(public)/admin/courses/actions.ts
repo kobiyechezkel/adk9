@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { contentChanged, dbFieldErrors, logError, readTitleSlug, SAVE_FAILED } from "@/lib/admin-content";
 import { isAdmin, NOT_ALLOWED, type AdminFormState, type Fail } from "@/lib/auth/admin-action";
 import { readField } from "@/lib/auth/validate";
-import { canTransition, parseShekelsToAgorot, STATUS_ACTIONS, type ContentStatus } from "@/lib/content";
+import { AUDIENCE_MAX, canTransition, charLength, parseShekelsToAgorot, STATUS_ACTIONS, type ContentStatus } from "@/lib/content";
 import { UUID } from "@/lib/mux";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -49,6 +49,7 @@ export async function updateCourse(id: string, _prev: AdminFormState, formData: 
   const values = { title, slug, description, audience, price };
   const priceAgorot = price ? parseShekelsToAgorot(price) : null;
   if (price && priceAgorot === null) fieldErrors.price = "מחיר בשקלים, למשל 149 או 149.90.";
+  if (charLength(audience) > AUDIENCE_MAX) fieldErrors.audience = `עד ${AUDIENCE_MAX} תווים (עכשיו ${charLength(audience)}).`;
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors, values };
 
   const supabase = await createSupabaseServerClient();
@@ -67,19 +68,25 @@ export async function updateCourse(id: string, _prev: AdminFormState, formData: 
   return { ok: true, message: "השינויים נשמרו.", values };
 }
 
+const NEEDS_AUDIENCE = "צריך לכתוב למי הקורס מתאים ולשמור לפני הפרסום";
+
 /** Publish, unpublish, archive or restore, following the design §4 table. */
 export async function setCourseStatus(id: string, to: ContentStatus): Promise<Ok | Fail> {
   if (!(await isAdmin())) return NOT_ALLOWED;
   if (!UUID.test(id) || !Object.hasOwn(STATUS_ACTIONS, to)) return NOT_FOUND;
   const supabase = await createSupabaseServerClient();
-  const { data: course } = await supabase.from("courses").select("status").eq("id", id).maybeSingle();
+  const { data: course } = await supabase.from("courses").select("status, audience").eq("id", id).maybeSingle();
   if (!course) return NOT_FOUND;
   if (!canTransition(course.status, to)) return { ok: false, message: "אי אפשר לעבור למצב הזה מהמצב הנוכחי" };
+  // The audience line is the hook on the public notice, so like the price it is required to publish (decisions.md #29).
+  if (to === "published" && !course.audience.trim()) return { ok: false, message: NEEDS_AUDIENCE };
 
   // The status read above is part of the write, so a change made meanwhile (another tab) can't be overwritten.
   const { data: changed, error } = await supabase.from("courses").update({ status: to }).eq("id", id).eq("status", course.status).select("id");
   if (error) {
-    if (dbFieldErrors(error)?.price) return { ok: false, message: "צריך לקבוע מחיר ולשמור לפני הפרסום" };
+    const mapped = dbFieldErrors(error);
+    if (mapped?.price) return { ok: false, message: "צריך לקבוע מחיר ולשמור לפני הפרסום" };
+    if (mapped?.audience) return { ok: false, message: NEEDS_AUDIENCE };
     logError("setCourseStatus", id, error);
     return { ok: false, message: SAVE_FAILED };
   }

@@ -6,8 +6,7 @@ const PUBLIC_ROUTES = [
   "/articles",
   "/free",
   "/student-stories",
-  "/courses",
-  "/courses/puppy-training",
+  "/courses",
   "/contact",
   "/training-assessment",
   "/privacy",
@@ -177,12 +176,12 @@ test("mobile drawer opens and closes with Escape, returning focus", async ({ pag
   await toggle.click();
   const drawer = page.locator("#nav-drawer");
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole("link", { name: "קורס גורים" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "כל הקורסים" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("button", { name: "פתיחת תפריט" })).toBeFocused();
   // Closed, the drawer's links are out of the tab order (visibility, not just opacity).
-  await expect(drawer.getByRole("link", { name: "קורס גורים" })).toHaveCount(0);
+  await expect(drawer.getByRole("link", { name: "כל הקורסים" })).toHaveCount(0);
 });
 
 test("articles and stories stay out of the nav until content is published", async ({ page }) => {

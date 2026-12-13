@@ -66,7 +66,6 @@ export function getNavItems({ hasArticles, hasStories, launch }: NavOptions): Na
       label: "קורסים ותוכניות",
       links: [
         { label: "כל הקורסים", href: "/courses" },
-        { label: "קורס גורים", href: "/courses/puppy-training" },
         ...(launch === "full" ? [{ label: "מסלולי מנוי", href: "/plans" }] : []),
       ],
     },
