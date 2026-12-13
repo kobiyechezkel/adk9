@@ -267,8 +267,9 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
       const { error } = await p;
       if (error) errors.push(error);
     };
-    if (course.published) await step(service.from("courses").update({ status: "draft" }).eq("id", course.published));
-    if (article.published) await step(service.from("articles").update({ status: "draft" }).eq("id", article.published));
+    // Every course and article this run created, including those added inside tests.
+    await step(service.from("courses").update({ status: "draft" }).in("id", [...Object.values(course), ...extraCourses]));
+    await step(service.from("articles").update({ status: "draft" }).in("id", [...Object.values(article), ...extraArticles]));
     // Foreign keys are `restrict`. Users first (cascades to their entitlements), then content, children first.
     await step(service.storage.from("lesson-files").remove([lessonFilePath, ...uploaded]));
     await step(service.storage.from("article-images").remove([coverPath]));
