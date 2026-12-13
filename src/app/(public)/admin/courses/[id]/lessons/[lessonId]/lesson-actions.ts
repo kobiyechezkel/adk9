@@ -16,34 +16,48 @@ const NOT_FOUND: Fail = { ok: false, message: "השיעור לא נמצא" };
 const FILE_NOT_FOUND: Fail = { ok: false, message: "הקובץ לא נמצא" };
 const TOO_MANY: Fail = { ok: false, message: `אפשר לצרף עד ${MAX_LESSON_FILES} קבצים לשיעור. צריך להסיר קובץ קודם.` };
 const UPLOAD_FAILED: Fail = { ok: false, message: "לא ניתן להעלות את הקובץ כעת. נסו שוב בעוד רגע." };
+const SAVED_ELSEWHERE =
+  "השיעור נשמר בינתיים ממקום אחר (טאב או מכשיר נוסף), ולכן השינויים כאן לא נשמרו. כדאי להעתיק את הטקסט, לרענן את הדף ולהדביק אותו מחדש.";
 
-/** The lesson editor form: title and slug on `lessons`, the text on the private `lesson_bodies` row. */
+/**
+ * The lesson editor form: the text on the private `lesson_bodies` row, then title and slug on `lessons`.
+ * The text is written first, only if it is still the version the form was opened with (`bodyVersion`,
+ * its updated_at; empty when there is no text row yet). A save from an older tab or the other device
+ * therefore stops before writing anything, instead of overwriting newer text or pairing one save's title
+ * with another's text. lessons.updated_at can't be the version: a video finishing processing changes it.
+ */
 export async function updateLesson(id: string, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   if (!(await isAdmin())) return NOT_ALLOWED;
   if (!UUID.test(id)) return NOT_FOUND;
   const { title, slug, fieldErrors } = readTitleSlug(formData);
   // Kept as typed (no trim): line breaks and blank lines are the text's paragraphs.
   const body = readField(formData, "body");
+  const version = readField(formData, "bodyVersion");
   const values = { title, slug, body };
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors, values };
 
   const supabase = await createSupabaseServerClient();
+  const bodyWrite = version
+    ? await supabase.from("lesson_bodies").update({ body }).eq("lesson_id", id).eq("updated_at", version).select("lesson_id")
+    : await supabase.from("lesson_bodies").insert({ lesson_id: id, body }).select("lesson_id");
+  // 23505: another save created the text row first.
+  if (bodyWrite.error?.code === "23505" || (!bodyWrite.error && !bodyWrite.data?.length)) return { ok: false, message: SAVED_ELSEWHERE, values };
+  if (bodyWrite.error) {
+    logError("updateLesson.body", id, bodyWrite.error);
+    return { ok: false, message: SAVE_FAILED, values };
+  }
+
   const { data, error } = await supabase.from("lessons").update({ title, slug }).eq("id", id).select("id");
+  // From here the text is saved: re-render either way, so the form carries the new version.
+  contentChanged();
   if (error) {
     const mapped = dbFieldErrors(error);
     if (!mapped) logError("updateLesson", id, error);
-    return mapped ? { ok: false, fieldErrors: mapped, values } : { ok: false, message: SAVE_FAILED, values };
+    return mapped
+      ? { ok: false, fieldErrors: mapped, values }
+      : { ok: false, message: "הטקסט נשמר, אבל הכותרת לא. נסו לשמור שוב.", values };
   }
   if (!data.length) return { ...NOT_FOUND, values };
-
-  const { error: bodyError } = await supabase.from("lesson_bodies").upsert({ lesson_id: id, body });
-  if (bodyError) {
-    logError("updateLesson.body", id, bodyError);
-    // Title and slug did save; say so, so Kobi retries only for the text.
-    contentChanged();
-    return { ok: false, message: "הכותרת נשמרה, אבל הטקסט לא. נסו לשמור שוב.", values };
-  }
-  contentChanged();
   return { ok: true, message: "השינויים נשמרו.", values };
 }
 

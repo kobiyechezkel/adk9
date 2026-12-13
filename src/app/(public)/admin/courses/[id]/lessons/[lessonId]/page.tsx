@@ -32,7 +32,7 @@ async function loadLesson(lessonId: string) {
   const { data } = await supabase
     .from("lessons")
     .select(
-      "id, title, slug, status, course_id, course:courses!lessons_course_id_fkey(status, slug), body:lesson_bodies(body), files:lesson_files(id, file_name, mime_type, size_bytes, sort_order), current:videos!lessons_current_video_id_fkey(id, status, playback_id), attempts:videos!videos_lesson_id_fkey(id, status, error, upload_id, created_at)",
+      "id, title, slug, status, course_id, course:courses!lessons_course_id_fkey(status, slug), body:lesson_bodies(body, updated_at), files:lesson_files(id, file_name, mime_type, size_bytes, sort_order), current:videos!lessons_current_video_id_fkey(id, status, playback_id), attempts:videos!videos_lesson_id_fkey(id, status, error, upload_id, created_at)",
     )
     .eq("id", lessonId)
     // Same tie order as apply_video_status.
@@ -101,7 +101,7 @@ async function LessonVideo({ params }: { params: Params }) {
   return (
     <AreaPage title={lesson.title} lead={<ArrowLink href={`/admin/courses/${id}`}>חזרה לקורס</ArrowLink>}>
       <LessonEditor
-        lesson={{ id: lesson.id, title: lesson.title, slug: lesson.slug, body: lesson.body?.body ?? "", status: lesson.status }}
+        lesson={{ id: lesson.id, title: lesson.title, slug: lesson.slug, body: lesson.body?.body ?? "", bodyVersion: lesson.body?.updated_at ?? "", status: lesson.status }}
         videoProcessing={latest?.status === "pending"}
         hasVideo={current !== null}
         courseLive={lesson.course.status === "published"}

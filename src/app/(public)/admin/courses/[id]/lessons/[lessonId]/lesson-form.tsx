@@ -7,7 +7,8 @@ import type { ContentStatus } from "@/lib/content";
 import { StatusStrip } from "../../../status-strip";
 import { setLessonStatus, updateLesson } from "./lesson-actions";
 
-export type LessonFields = { id: string; title: string; slug: string; body: string; status: ContentStatus };
+/** `bodyVersion`: the text row's updated_at, "" before the first save (see updateLesson). */
+export type LessonFields = { id: string; title: string; slug: string; body: string; bodyVersion: string; status: ContentStatus };
 
 /** Status strip and lesson form, sharing the "unsaved changes" flag (as the course editor does). */
 export function LessonEditor({
@@ -60,6 +61,8 @@ export function LessonEditor({
         </h2>
         {state.message && <FormMessage tone={state.ok ? "notice" : "error"}>{state.message}</FormMessage>}
         {/* Locked while saving: when the save finishes React resets the fields to the saved values, so text typed meanwhile would be lost. */}
+        {/* Controlled, so it follows the page after each save while the fields keep their reset behaviour. */}
+        <input type="hidden" name="bodyVersion" value={lesson.bodyVersion} />
         <fieldset disabled={pending} className="min-w-0 space-y-6">
           <Field label="כותרת" name="title" defaultValue={v.title} error={state.fieldErrors?.title} maxLength={120} />
           <Field

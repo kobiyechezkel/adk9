@@ -48,20 +48,42 @@ it("refuses a non-admin everywhere before touching the database", async () => {
 });
 
 describe("updateLesson", () => {
-  it("saves the title and the private text, then expires the catalog cache", async () => {
+  const V1 = "2026-12-13T13:42:06.123456+00:00";
+
+  it("creates the text row on the first save, then saves title and slug", async () => {
+    db.queue("lesson_bodies", { data: [{ lesson_id: LESSON }] });
     db.queue("lessons", { data: [{ id: LESSON }] });
-    const r = await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "שורה\n\nפסקה" }));
+    const r = await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "שורה\n\nפסקה", bodyVersion: "" }));
     expect(r.ok).toBe(true);
+    expect(db.writes("lesson_bodies", "insert")).toEqual([{ lesson_id: LESSON, body: "שורה\n\nפסקה" }]);
     expect(db.writes("lessons", "update")).toEqual([{ title: "ישיבה", slug: "sit" }]);
-    expect(db.writes("lesson_bodies", "upsert")).toEqual([{ lesson_id: LESSON, body: "שורה\n\nפסקה" }]);
     expect(updateTag).toHaveBeenCalledWith("content");
   });
 
-  it("maps a slug taken in the course and keeps the text", async () => {
+  it("updates the text only at the version the form was opened with", async () => {
+    db.queue("lesson_bodies", { data: [{ lesson_id: LESSON }] });
+    db.queue("lessons", { data: [{ id: LESSON }] });
+    expect((await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "חדש", bodyVersion: V1 }))).ok).toBe(true);
+    expect(db.calls.find((c) => c.table === "lesson_bodies")?.ops).toContainEqual(["eq", ["updated_at", V1]]);
+  });
+
+  it.each([
+    ["an older version", { data: [] }, V1],
+    ["a text row another save just created", { error: { code: "23505", message: "duplicate key" } }, ""],
+  ])("stops before writing anything when it meets %s", async (_, result, bodyVersion) => {
+    db.queue("lesson_bodies", result);
+    const r = await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "ישן", bodyVersion }));
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("ממקום אחר"), values: { title: "ישיבה", slug: "sit", body: "ישן" } });
+    expect(db.writes("lessons", "update")).toEqual([]);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("maps a slug taken in the course, keeps the input and re-renders for the new text version", async () => {
+    db.queue("lesson_bodies", { data: [{ lesson_id: LESSON }] });
     db.queue("lessons", { error: { message: 'violates unique constraint "lessons_course_id_slug_key"' } });
-    const r = await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "טקסט" }));
+    const r = await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "טקסט", bodyVersion: V1 }));
     expect(r).toEqual({ ok: false, fieldErrors: { slug: expect.any(String) }, values: { title: "ישיבה", slug: "sit", body: "טקסט" } });
-    expect(db.writes("lesson_bodies", "upsert")).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
   });
 });
 
