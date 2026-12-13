@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Ltr } from "@/components/ltr";
 import { Field, FormMessage, SubmitButton, useFocusFirstInvalid } from "@/components/auth/form-parts";
 import type { ContentStatus } from "@/lib/content";
 import { StatusStrip } from "../../../status-strip";
@@ -14,11 +15,13 @@ export function LessonEditor({
   videoProcessing,
   hasVideo,
   courseLive,
+  courseSlug,
 }: {
   lesson: LessonFields;
   videoProcessing: boolean;
   hasVideo: boolean;
   courseLive: boolean;
+  courseSlug: string;
 }) {
   const [state, formAction] = useActionState(updateLesson.bind(null, lesson.id), { ok: false });
   const formRef = useFocusFirstInvalid(state);
@@ -58,18 +61,6 @@ export function LessonEditor({
         {state.message && <FormMessage tone={state.ok ? "notice" : "error"}>{state.message}</FormMessage>}
         <Field label="כותרת" name="title" defaultValue={v.title} error={state.fieldErrors?.title} maxLength={120} />
         <Field
-          label="כתובת באתר"
-          name="slug"
-          dir="ltr"
-          defaultValue={v.slug}
-          error={state.fieldErrors?.slug}
-          hint={
-            lesson.status === "published"
-              ? "השיעור מפורסם: שינוי הכתובת ישבור קישורים ששותפו."
-              : "אותיות באנגלית, ספרות ומקפים, למשל first-walk"
-          }
-        />
-        <Field
           label="טקסט השיעור"
           name="body"
           multiline
@@ -77,7 +68,34 @@ export function LessonEditor({
           defaultValue={v.body}
           hint="מוצג רק לתלמידים שהשיעור פתוח להם. שורה ריקה מתחילה פסקה חדשה."
         />
-        <SubmitButton>שמירה</SubmitButton>
+        {/* The address is set automatically (lesson-1, lesson-2…); rarely changed, so it stays folded away.
+            Opens by itself when the address has an error, so the message is never hidden. */}
+        <details open={Boolean(state.fieldErrors?.slug) || undefined} className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">
+            <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 transition-transform group-open:-rotate-90">
+              <path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            הגדרות מתקדמות
+          </summary>
+          <div className="mt-3">
+            <Field
+              label="כתובת השיעור"
+              name="slug"
+              dir="ltr"
+              defaultValue={v.slug}
+              error={state.fieldErrors?.slug}
+              hint={
+                lesson.status === "published"
+                  ? "השיעור מפורסם: שינוי הכתובת ישבור קישורים ששותפו."
+                  : "נקבעת אוטומטית, ואין צורך לשנות אותה. אותיות באנגלית, ספרות ומקפים."
+              }
+            />
+            <p className="mt-2 text-sm text-muted">
+              הכתובת המלאה: <Ltr>/learn/{courseSlug}/{v.slug}</Ltr>
+            </p>
+          </div>
+        </details>
+        <SubmitButton>שמירת פרטי השיעור</SubmitButton>
       </form>
     </>
   );

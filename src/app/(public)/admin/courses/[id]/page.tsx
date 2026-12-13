@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AreaPage, AreaPending } from "@/components/area-page";
+import { AreaBand, AreaPage, AreaPending } from "@/components/area-page";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { requireAdmin } from "@/lib/auth/session";
 import { UUID } from "@/lib/mux";
@@ -52,31 +52,32 @@ async function Course({ params }: { params: Params }) {
   });
 
   return (
-    <AreaPage title={course.title} lead={<ArrowLink href="/admin/courses">כל הקורסים</ArrowLink>}>
-      <CourseEditor
-        course={{
-          id: course.id,
-          title: course.title,
-          slug: course.slug,
-          description: course.description,
-          audience: course.audience,
-          price: course.price_agorot === null ? "" : (course.price_agorot / 100).toFixed(course.price_agorot % 100 ? 2 : 0),
-          status: course.status,
-        }}
-      />
-
-      <section aria-labelledby="lessons-title" className="mt-14">
+    <>
+      <AreaPage title={course.title} lead={<ArrowLink href="/admin/courses">כל הקורסים</ArrowLink>}>
+        <CourseEditor
+          course={{
+            id: course.id,
+            title: course.title,
+            slug: course.slug,
+            description: course.description,
+            audience: course.audience,
+            price: course.price_agorot === null ? "" : (course.price_agorot / 100).toFixed(course.price_agorot % 100 ? 2 : 0),
+            status: course.status,
+          }}
+        />
+      </AreaPage>
+      <AreaBand labelledBy="lessons-title">
         <h2 id="lessons-title" className="mb-4 font-display text-[2.75rem] leading-[0.92]">
-          שיעורים
+          השיעורים בקורס
         </h2>
         <ContentList
           items={lessons}
           move={moveLesson}
           label="השיעורים, לפי הסדר בקורס"
-          empty="עוד אין שיעורים בקורס. אפשר להוסיף את הראשון כאן למטה."
+          empty="עוד אין שיעורים בקורס. אפשר להוסיף את הראשון בכפתור שלמטה."
         />
-        <NewItemForm action={createLesson.bind(null, id)} heading="שיעור חדש" submit="יצירת טיוטה" />
-      </section>
-    </AreaPage>
+        <NewItemForm action={createLesson.bind(null, id)} heading="שיעור חדש" submit="יצירת השיעור כטיוטה" opener="הוספת שיעור" withSlug={false} />
+      </AreaBand>
+    </>
   );
 }

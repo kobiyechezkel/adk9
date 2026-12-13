@@ -95,7 +95,7 @@ export function CourseEditor({ course }: { course: CourseFields }) {
           error={state.fieldErrors?.price}
           hint="למשל 149 או 149.90. בלי מחיר אפשר לשמור, אבל לא לפרסם."
         />
-        <SubmitButton>שמירה</SubmitButton>
+        <SubmitButton>שמירת פרטי הקורס</SubmitButton>
       </form>
     </>
   );

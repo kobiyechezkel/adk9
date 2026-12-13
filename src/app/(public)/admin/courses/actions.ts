@@ -101,13 +101,17 @@ export async function moveCourse(id: string, direction: Direction): Promise<Ok |
   return swap("courses", rows, id, direction);
 }
 
-/** "New lesson" on the course editor: a draft at the end of the course, then its editor opens. */
+/**
+ * "New lesson" on the course editor: title only. The address is automatic, lesson-<n> by position (Orel,
+ * 2026-12-13): lesson pages are for signed-in students only, so a readable slug buys nothing and Kobi
+ * would have to invent an English one. It stays editable in the lesson editor. Then the editor opens.
+ */
 export async function createLesson(courseId: string, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   if (!(await isAdmin())) return NOT_ALLOWED;
   if (!UUID.test(courseId)) return NOT_FOUND;
-  const { title, slug, fieldErrors } = readTitleSlug(formData);
-  const values = { title, slug };
-  if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors, values };
+  const { title, fieldErrors } = readTitleSlug(formData);
+  const values = { title };
+  if (fieldErrors.title) return { ok: false, fieldErrors: { title: fieldErrors.title }, values };
 
   const supabase = await createSupabaseServerClient();
   const { data: last } = await supabase
@@ -117,15 +121,17 @@ export async function createLesson(courseId: string, _prev: AdminFormState, form
     .order("sort_order", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const { data, error } = await supabase
-    .from("lessons")
-    .insert({ course_id: courseId, title, slug, sort_order: (last?.sort_order ?? 0) + 1 })
-    .select("id")
-    .single();
+  const sort_order = (last?.sort_order ?? 0) + 1;
+  // If Kobi already renamed another lesson to lesson-<n>, the second try adds a short random suffix.
+  let result = await supabase.from("lessons").insert({ course_id: courseId, title, slug: `lesson-${sort_order}`, sort_order }).select("id").single();
+  if (result.error && /slug_key/.test(result.error.message)) {
+    const slug = `lesson-${sort_order}-${crypto.randomUUID().slice(0, 4)}`;
+    result = await supabase.from("lessons").insert({ course_id: courseId, title, slug, sort_order }).select("id").single();
+  }
+  const { data, error } = result;
   if (error) {
-    const mapped = dbFieldErrors(error);
-    if (!mapped) logError("createLesson", courseId, error);
-    return mapped ? { ok: false, fieldErrors: mapped, values } : { ok: false, message: SAVE_FAILED, values };
+    logError("createLesson", courseId, error);
+    return { ok: false, message: SAVE_FAILED, values };
   }
   updateTag("content");
   redirect(`/admin/courses/${courseId}/lessons/${data.id}`);

@@ -4,8 +4,8 @@ import { Container } from "./ui/layout";
 /**
  * A signed-in area page on paper: the title prerenders into the static shell, and everything that reads
  * the session goes in `children`, which the caller wraps in <Suspense> (required by Cache Components).
+ * `lead` sits above the title, for a back link.
  */
-/** `lead` sits above the title, for a back link. */
 export function AreaPage({ title, lead, children }: { title: string; lead?: ReactNode; children: ReactNode }) {
   return (
     <section data-no-sticky-doors="" aria-labelledby="area-title" className="py-12 sm:py-16">
@@ -23,4 +23,18 @@ export function AreaPage({ title, lead, children }: { title: string; lead?: Reac
 /** Shown for the instant before the session is read. */
 export function AreaPending() {
   return <p className="text-lg text-muted">רגע…</p>;
+}
+
+/**
+ * A second zone of an area page, set apart as a full-width paper-shade band under a 2px ink rule, so a
+ * different job on the same page (the course's lessons under its details) reads as a separate area.
+ */
+export function AreaBand({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={labelledBy} className="border-t-2 border-foreground bg-surface py-12 sm:py-16">
+      <Container>
+        <div className="max-w-[62ch]">{children}</div>
+      </Container>
+    </section>
+  );
 }

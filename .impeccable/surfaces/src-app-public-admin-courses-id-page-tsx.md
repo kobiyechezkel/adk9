@@ -25,6 +25,10 @@ FORM: extension of the admin Area Page and Video Panel language. seed: none (pin
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
+## Revision, 2026-12-13 (Orel)
+
+Clearer, simpler: the lessons move to a full-width paper-shade band (`AreaBand`) under a 2px ink rule, below the course details; Save reads "שמירת פרטי הקורס"; "new lesson" (and "new course" on the list) is one "הוספת שיעור" button that opens the form inline. Lessons get their address automatically (lesson-<n>, decisions.md #25); the lesson editor keeps it under a collapsed "הגדרות מתקדמות" with the full /learn/<course>/<lesson> address shown.
+
 ## Unresolved
 
 - Public CourseView styling: checkpoint (c).

@@ -49,10 +49,10 @@ async function Courses() {
           items={items}
           move={moveCourse}
           label="הקורסים, לפי הסדר באתר"
-          empty="עוד אין קורסים. אפשר ליצור את הראשון כאן למטה; הוא יישמר כטיוטה."
+          empty="עוד אין קורסים. אפשר ליצור את הראשון בכפתור שלמטה, והוא יישמר כטיוטה."
         />
       )}
-      <NewItemForm action={createCourse} heading="קורס חדש" submit="יצירת טיוטה" />
+      <NewItemForm action={createCourse} heading="קורס חדש" submit="יצירת הקורס כטיוטה" opener="קורס חדש" />
     </>
   );
 }

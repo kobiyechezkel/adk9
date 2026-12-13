@@ -145,17 +145,23 @@ describe("moveCourse", () => {
 });
 
 describe("createLesson", () => {
-  it("maps a slug taken in the same course", async () => {
-    db.queue("lessons", { data: null }, { error: { message: 'violates unique constraint "lessons_course_id_slug_key"' } });
-    const r = await createLesson(COURSE, EMPTY, form({ title: "שיעור", slug: "intro" }));
-    expect(r.fieldErrors).toEqual({ slug: expect.any(String) });
+  it("needs only a title and sets the address from the position", async () => {
+    db.queue("lessons", { data: { sort_order: 2 } }, { data: { id: OTHER } });
+    await expect(createLesson(COURSE, EMPTY, form({ title: "שיעור" }))).rejects.toThrow(`redirect /admin/courses/${COURSE}/lessons/${OTHER}`);
+    expect(db.writes("lessons", "insert")).toEqual([{ course_id: COURSE, title: "שיעור", slug: "lesson-3", sort_order: 3 }]);
   });
 
-  it("creates the first lesson at 1 and opens it", async () => {
-    db.queue("lessons", { data: null }, { data: { id: OTHER } });
-    await expect(createLesson(COURSE, EMPTY, form({ title: "שיעור", slug: "intro" }))).rejects.toThrow(
-      `redirect /admin/courses/${COURSE}/lessons/${OTHER}`,
-    );
-    expect(db.writes("lessons", "insert")).toEqual([{ course_id: COURSE, title: "שיעור", slug: "intro", sort_order: 1 }]);
+  it("rejects an empty title without writing", async () => {
+    const r = await createLesson(COURSE, EMPTY, form({ title: " " }));
+    expect(r.fieldErrors).toEqual({ title: expect.any(String) });
+    expect(db.calls).toEqual([]);
+  });
+
+  it("adds a suffix when lesson-<n> is already taken in the course", async () => {
+    db.queue("lessons", { data: null }, { error: { message: 'violates unique constraint "lessons_course_id_slug_key"' } }, { data: { id: OTHER } });
+    await expect(createLesson(COURSE, EMPTY, form({ title: "שיעור" }))).rejects.toThrow("redirect");
+    const slugs = db.writes("lessons", "insert").map((w) => (w as { slug: string }).slug);
+    expect(slugs[0]).toBe("lesson-1");
+    expect(slugs[1]).toMatch(/^lesson-1-[0-9a-f]{4}$/);
   });
 });
