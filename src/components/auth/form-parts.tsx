@@ -10,14 +10,35 @@ type FieldProps = {
   label: string;
   name: string;
   type?: "text" | "email" | "password";
-  autoComplete: string;
+  autoComplete?: string;
   defaultValue?: string;
   error?: string;
   hint?: string;
+  /** Defaults to true, as every auth field is. */
+  required?: boolean;
+  /** A <textarea> with the same label, hint and error wiring. */
+  multiline?: boolean;
+  /** For Latin-only values in a Hebrew form, such as a slug. */
+  dir?: "ltr";
+  inputMode?: "decimal";
+  maxLength?: number;
 };
 
 /** A label above an input that sits on a 2px rule, like a line on a printed form (secondary ink at rest: 7:1, ink on focus). */
-export function Field({ label, name, type = "text", autoComplete, defaultValue, error, hint }: FieldProps) {
+export function Field({
+  label,
+  name,
+  type = "text",
+  autoComplete,
+  defaultValue,
+  error,
+  hint,
+  required = true,
+  multiline,
+  dir,
+  inputMode,
+  maxLength,
+}: FieldProps) {
   const id = useId();
   const [shown, setShown] = useState(false);
   const isPassword = type === "password";
@@ -31,22 +52,38 @@ export function Field({ label, name, type = "text", autoComplete, defaultValue, 
         {label}
       </label>
       <div className="relative mt-1">
-        <input
-          id={id}
-          name={name}
-          type={isPassword && shown ? "text" : type}
-          autoComplete={autoComplete}
-          defaultValue={defaultValue}
-          required
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          dir={type === "email" ? "ltr" : undefined}
-          inputMode={type === "email" ? "email" : undefined}
-          spellCheck={false}
-          className={`block min-h-12 w-full rounded-none border-0 border-b-2 border-muted bg-transparent px-0 text-lg transition-colors focus:border-foreground aria-[invalid=true]:border-brand ${
-            type === "email" ? "text-end" : ""
-          } ${isPassword ? "pe-20" : ""}`}
-        />
+        {multiline ? (
+          // A long text needs a visible box to type into; the same 2px ink states as the ruled input.
+          <textarea
+            id={id}
+            name={name}
+            defaultValue={defaultValue}
+            required={required}
+            maxLength={maxLength}
+            rows={8}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className="block w-full resize-y rounded-none border-2 border-muted bg-transparent px-3 py-2 text-lg leading-relaxed transition-colors focus:border-foreground aria-[invalid=true]:border-brand"
+          />
+        ) : (
+          <input
+            id={id}
+            name={name}
+            type={isPassword && shown ? "text" : type}
+            autoComplete={autoComplete}
+            defaultValue={defaultValue}
+            required={required}
+            maxLength={maxLength}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            dir={type === "email" ? "ltr" : dir}
+            inputMode={type === "email" ? "email" : inputMode}
+            spellCheck={false}
+            className={`block min-h-12 w-full rounded-none border-0 border-b-2 border-muted bg-transparent px-0 text-lg transition-colors focus:border-foreground aria-[invalid=true]:border-brand ${
+              type === "email" || dir === "ltr" ? "text-end" : ""
+            } ${isPassword ? "pe-20" : ""}`}
+          />
+        )}
         {isPassword && (
           <button
             type="button"

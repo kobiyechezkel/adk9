@@ -29,7 +29,7 @@ async function AdminHome() {
             <Link href={s.href} className="group flex items-center gap-4 py-4">
               <span className="flex-1">
                 <span className="block font-display text-3xl leading-none group-hover:text-brand">{s.label}</span>
-                <span className="mt-1 block text-muted">{s.soon}</span>
+                <span className="mt-1 block text-muted">{s.hint ?? s.soon}</span>
               </span>
               {/* The chevron marks the row as a link on touch screens, where there is no hover. */}
               <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5 shrink-0 text-brand transition-transform group-hover:-translate-x-0.5">

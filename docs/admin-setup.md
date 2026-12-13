@@ -32,14 +32,16 @@ Lesson videos are hosted on Mux (decision #22, design `docs/designs/lesson-video
 
 ## Switching to production Mux
 
-Development rows point at development Mux assets, which production keys can't play. Before replacing the keys, delete the development data as the database owner (SQL Editor), in this order:
+Development rows point at development Mux assets, which production keys can't play. Before replacing the keys, delete the development data. First, in Dashboard › Storage › `lesson-files`, delete the `lessons/` folder: Supabase blocks deleting Storage objects with SQL, and a row removed first would leave its file behind. Then, as the database owner (SQL Editor), in this order:
 
 ```sql
 update public.lessons set current_video_id = null;  -- 1. clear the pointer
 delete from public.videos;                           -- 2. videos
-delete from public.lessons;                          -- 3. lessons
--- 4. test entitlements: delete only the rows created for testing
-delete from public.courses;                          -- 5. courses
+delete from public.lesson_files;                     -- 3. file rows (their objects are already gone)
+delete from public.lesson_bodies;                    -- 4. lesson text
+delete from public.lessons;                          -- 5. lessons
+-- 6. test entitlements: delete only the rows created for testing
+delete from public.courses;                          -- 7. courses
 ```
 
-Check each count before running the next statement. Then replace all `MUX_*` values with the production environment's and point the production webhook at the live site.
+Check each count before running the next statement. The foreign keys stay `on delete restrict`, so a step run out of order fails instead of deleting more than intended. Then replace all `MUX_*` values with the production environment's and point the production webhook at the live site.
