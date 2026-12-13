@@ -5,6 +5,9 @@ import { AreaPage, AreaPending } from "@/components/area-page";
 import { requireAdmin } from "@/lib/auth/session";
 import { PREVIEW_TOKEN_TTL_SECONDS, signedPlaybackUrl, UUID } from "@/lib/mux";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ArrowLink } from "@/components/ui/arrow-link";
+import { FilesPanel } from "./files-panel";
+import { LessonEditor } from "./lesson-form";
 import { syncPendingVideos } from "./sync-video-status";
 import { VideoPanel } from "./video-panel";
 
@@ -29,12 +32,13 @@ async function loadLesson(lessonId: string) {
   const { data } = await supabase
     .from("lessons")
     .select(
-      "id, title, course_id, current:videos!lessons_current_video_id_fkey(id, status, playback_id), attempts:videos!videos_lesson_id_fkey(id, status, error, upload_id, created_at)",
+      "id, title, slug, status, course_id, course:courses!lessons_course_id_fkey(status, slug), body:lesson_bodies(body, updated_at), files:lesson_files(id, file_name, mime_type, size_bytes, sort_order), current:videos!lessons_current_video_id_fkey(id, status, playback_id), attempts:videos!videos_lesson_id_fkey(id, status, error, upload_id, created_at)",
     )
     .eq("id", lessonId)
     // Same tie order as apply_video_status.
     .order("created_at", { referencedTable: "attempts", ascending: false })
     .order("id", { referencedTable: "attempts", ascending: false })
+    .order("sort_order", { referencedTable: "files" })
     .limit(1, { referencedTable: "attempts" })
     .maybeSingle();
   return data;
@@ -95,7 +99,17 @@ async function LessonVideo({ params }: { params: Params }) {
   const { lesson, current, playbackUrl, notice } = data;
   const latest = lesson.attempts[0];
   return (
-    <AreaPage title={lesson.title}>
+    <AreaPage title={lesson.title} lead={<ArrowLink href={`/admin/courses/${id}`}>חזרה לקורס</ArrowLink>}>
+      <LessonEditor
+        lesson={{ id: lesson.id, title: lesson.title, slug: lesson.slug, body: lesson.body?.body ?? "", bodyVersion: lesson.body?.updated_at ?? "", status: lesson.status }}
+        videoProcessing={latest?.status === "pending"}
+        hasVideo={current !== null}
+        courseLive={lesson.course.status === "published"}
+        courseSlug={lesson.course.slug}
+      />
+      <FilesPanel lessonId={lesson.id} files={lesson.files} />
+      {/* Visual label only: the unchanged VideoPanel names itself with its own sr-only h2. */}
+      <p aria-hidden="true" className="mt-14 mb-4 font-display text-[2.75rem] leading-[0.92]">סרטון</p>
       {/* Mux ids stay on the server: only the signed URL and plain status fields reach the client. */}
       <VideoPanel
         lessonId={lesson.id}

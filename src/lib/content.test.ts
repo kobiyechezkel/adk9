@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articleSummary, formatPrice, isValidSlug, parseShekelsToAgorot, SUMMARY_LENGTH, toParagraphs } from "./content";
+import { articleSummary, canTransition, formatPrice, isValidSlug, parseShekelsToAgorot, SUMMARY_LENGTH, toParagraphs } from "./content";
 
 describe("isValidSlug", () => {
   it("accepts lowercase Latin, digits and single hyphens", () => {
@@ -71,5 +71,16 @@ describe("toParagraphs", () => {
 
   it("returns no paragraphs for an empty body", () => {
     expect(toParagraphs("  \n\n ")).toEqual([]);
+  });
+});
+
+describe("canTransition", () => {
+  it("follows the design §4 table", () => {
+    expect(canTransition("draft", "published")).toBe(true);
+    expect(canTransition("published", "draft")).toBe(true);
+    expect(canTransition("published", "archived")).toBe(true);
+    expect(canTransition("archived", "draft")).toBe(true);
+    expect(canTransition("archived", "published")).toBe(false);
+    expect(canTransition("draft", "draft")).toBe(false);
   });
 });

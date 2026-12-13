@@ -86,7 +86,11 @@ export function VideoPanel(props: VideoPanelProps) {
   const showPlayer = playbackUrl !== null && (state === "ready" || state === "replacing" || state === "failed");
 
   // The button that was pressed often disappears with the state change; give focus a place to land.
+  // Not on first load: the panel now sits below the lesson form, and focusing it would scroll the page to it.
+  const shownState = useRef(state);
   useEffect(() => {
+    if (shownState.current === state) return;
+    shownState.current = state;
     if (document.activeElement === document.body) statusLine.current?.focus();
   }, [state]);
 

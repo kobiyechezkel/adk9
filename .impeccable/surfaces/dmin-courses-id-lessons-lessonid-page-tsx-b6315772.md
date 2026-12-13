@@ -2,12 +2,12 @@
 version: 1
 slug: "dmin-courses-id-lessons-lessonid-page-tsx-b6315772"
 primary_target: "src/app/(public)/admin/courses/[id]/lessons/[lessonId]/page.tsx"
-related_targets: ["src/app/(public)/admin/courses/[id]/lessons/[lessonId]/video-panel.tsx","src/components/lesson-player.tsx"]
+related_targets: ["src/app/(public)/admin/courses/[id]/lessons/[lessonId]/video-panel.tsx","src/components/lesson-player.tsx","src/app/(public)/admin/courses/[id]/lessons/[lessonId]/lesson-form.tsx","src/app/(public)/admin/courses/[id]/lessons/[lessonId]/files-panel.tsx"]
 ---
 
 ## Scope
 
-Admin lesson page `/admin/courses/[id]/lessons/[lessonId]`, Sprint 4: the lesson title and the video panel (`video-panel.tsx`), with the shared `LessonPlayer` (`src/components/lesson-player.tsx`, reused on the Sprint 6 student lesson page). The rest of the lesson editor (text, files, publish) belongs to a later design; until then lessons are created with SQL. Mode: **Operate**. It extends the admin Area Page (DESIGN.md › Area Page): no new world, no concept round. Spec: `docs/designs/lesson-video-pipeline.md` steps 10, 10b and 10d.
+Admin lesson page `/admin/courses/[id]/lessons/[lessonId]`, Sprint 4: the lesson title and the video panel (`video-panel.tsx`), with the shared `LessonPlayer` (`src/components/lesson-player.tsx`, reused on the Sprint 6 student lesson page). Sprint 4 checkpoint (b) adds, above the video panel: a back link to the course, the status strip (same as the course editor: dot, word, actions, unsaved-changes guard; publish disabled while the latest video attempt is pending, a warning when publishing with no video), the lesson form (title, slug, text in the bordered textarea) and the files panel (up to two PDF/PPT/PPTX, 20 MB: list with open and remove, upload hidden at two, "מעלה…" during upload). Spec: `docs/designs/sprint-4-content.md` items 16–19. Mode: **Operate**. It extends the admin Area Page (DESIGN.md › Area Page): no new world, no concept round. Spec: `docs/designs/lesson-video-pipeline.md` steps 10, 10b and 10d.
 
 Audience: Kobi, non-technical, on his phone, uploading an edited lesson file (MP4/MOV, up to 2 GB) and checking that it went live. It happens a few times a week around launch, then rarely. Job: put a video on a lesson, see whether it's processing, live or failed, and fix a failure without help. Constraints: Hebrew RTL, logical utilities, 360px and 390px, keyboard access, one `aria-live` region for status changes, copy is draft until Kobi approves. Mux ids never reach the client.
 
@@ -28,6 +28,10 @@ FIRST VIEWPORT: mobile 360. Admin bar, then the Karantina lesson title (about 3r
 FORM: extension of the established admin Area Page, stacked status → player → action. seed: none (pinned) "Status, player, actions" (Orel's answer, 2026-12-01).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Checkpoint (b) addition
+
+Stack at every width: back link, title, status strip, lesson form with Save, files panel (a paper-section box like the video panel: one ruled row per file with its name, type and size, "פתיחה" and "הסרה" text buttons; the upload is a secondary button with the rule under it), then the unchanged video panel. Remove confirms inline. seed: none (pinned) "Status strip on top" (Orel, 2026-12-13).
 
 ## Unresolved
 

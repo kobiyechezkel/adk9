@@ -45,3 +45,28 @@ export function toParagraphs(text: string): string[] {
     .map((p) => p.trim())
     .filter(Boolean);
 }
+
+export type ContentStatus = "draft" | "published" | "archived";
+
+export const STATUS_LABEL: Record<ContentStatus, string> = { draft: "טיוטה", published: "מפורסם", archived: "בארכיון" };
+
+/** The allowed status changes for courses, lessons and articles (design §4), with the button label for each. */
+export const STATUS_ACTIONS: Record<ContentStatus, { to: ContentStatus; label: string }[]> = {
+  draft: [
+    { to: "published", label: "פרסום" },
+    { to: "archived", label: "העברה לארכיון" },
+  ],
+  published: [
+    { to: "draft", label: "החזרה לטיוטה" },
+    { to: "archived", label: "העברה לארכיון" },
+  ],
+  archived: [{ to: "draft", label: "שחזור כטיוטה" }],
+};
+
+export function canTransition(from: ContentStatus, to: ContentStatus): boolean {
+  return STATUS_ACTIONS[from].some((a) => a.to === to);
+}
+
+export function lessonCount(n: number): string {
+  return n === 1 ? "שיעור אחד" : `${n} שיעורים`;
+}
