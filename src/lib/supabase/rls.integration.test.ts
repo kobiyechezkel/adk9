@@ -416,6 +416,10 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     extraCourses.push(id);
     const publish = await clients.admin.from("courses").update({ status: "published" }).eq("id", id);
     expect(publish.error?.message).toContain("courses_published_needs_audience");
+    // Blank by JavaScript trim() standards (tab, line break, no-break space) is blank to the database too.
+    await clients.admin.from("courses").update({ audience: "\t\n\u00a0" }).eq("id", id);
+    const blank = await clients.admin.from("courses").update({ status: "published" }).eq("id", id);
+    expect(blank.error?.message).toContain("courses_published_needs_audience");
     const long = await clients.admin.from("courses").update({ audience: "א".repeat(61) }).eq("id", id);
     expect(long.error?.message).toContain("courses_audience_length");
   });

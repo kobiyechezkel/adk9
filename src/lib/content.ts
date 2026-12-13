@@ -26,13 +26,9 @@ export function parseShekelsToAgorot(input: string): number | null {
   return Number.isSafeInteger(agorot) && agorot <= 2_147_483_647 ? agorot : null; // price_agorot is a Postgres integer
 }
 
-/** The audience line is the hook on the course notice (decisions.md #29); the database checks the same cap. */
+/** The audience line is the hook on the course notice (decisions.md #29). Counted in UTF-16 units, as the form's native
+ * maxlength counts, so form and server agree; Postgres char_length (code points) is never larger, so the database cap holds too. */
 export const AUDIENCE_MAX = 60;
-
-/** Characters as Postgres char_length counts them (code points), so the app and the database agree. */
-export function charLength(s: string): number {
-  return [...s].length;
-}
 
 export const SUMMARY_LENGTH = 160;
 

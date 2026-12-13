@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { contentChanged, dbFieldErrors, logError, readTitleSlug, SAVE_FAILED } from "@/lib/admin-content";
 import { isAdmin, NOT_ALLOWED, type AdminFormState, type Fail } from "@/lib/auth/admin-action";
 import { readField } from "@/lib/auth/validate";
-import { AUDIENCE_MAX, canTransition, charLength, parseShekelsToAgorot, STATUS_ACTIONS, type ContentStatus } from "@/lib/content";
+import { AUDIENCE_MAX, canTransition, parseShekelsToAgorot, STATUS_ACTIONS, type ContentStatus } from "@/lib/content";
 import { UUID } from "@/lib/mux";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -49,7 +49,7 @@ export async function updateCourse(id: string, _prev: AdminFormState, formData: 
   const values = { title, slug, description, audience, price };
   const priceAgorot = price ? parseShekelsToAgorot(price) : null;
   if (price && priceAgorot === null) fieldErrors.price = "מחיר בשקלים, למשל 149 או 149.90.";
-  if (charLength(audience) > AUDIENCE_MAX) fieldErrors.audience = `עד ${AUDIENCE_MAX} תווים (עכשיו ${charLength(audience)}).`;
+  if (audience.length > AUDIENCE_MAX) fieldErrors.audience = `עד ${AUDIENCE_MAX} תווים (עכשיו ${audience.length}).`;
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors, values };
 
   const supabase = await createSupabaseServerClient();

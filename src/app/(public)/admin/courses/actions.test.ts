@@ -96,6 +96,11 @@ describe("updateCourse", () => {
     expect(db.writes("courses", "update")).toEqual([]);
   });
 
+  it("counts the audience as the form's maxlength does (UTF-16 units), so an emoji counts twice", async () => {
+    const r = await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", audience: "א".repeat(59) + "🐶" }));
+    expect(r.fieldErrors).toEqual({ audience: expect.stringContaining("61") });
+  });
+
   it("accepts an audience line of exactly 60 characters", async () => {
     db.queue("courses", { data: [{ id: COURSE }] });
     const r = await updateCourse(COURSE, EMPTY, form({ title: "גורים", slug: "puppy", audience: "א".repeat(60) }));

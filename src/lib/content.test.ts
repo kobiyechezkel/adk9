@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articleSummary, canTransition, charLength, formatPrice, isValidSlug, parseShekelsToAgorot, SUMMARY_LENGTH, toParagraphs } from "./content";
+import { articleSummary, canTransition, formatPrice, isValidSlug, parseShekelsToAgorot, SUMMARY_LENGTH, toParagraphs } from "./content";
 
 describe("isValidSlug", () => {
   it("accepts lowercase Latin, digits and single hyphens", () => {
@@ -11,13 +11,6 @@ describe("isValidSlug", () => {
     for (const s of ["גורים", "Puppy", "puppy training", "-puppy", "puppy-", "puppy--training", ""]) {
       expect(isValidSlug(s)).toBe(false);
     }
-  });
-});
-
-describe("charLength", () => {
-  it("counts characters as Postgres char_length does, not UTF-16 units", () => {
-    expect(charLength("גור חדש?")).toBe(8);
-    expect(charLength("🐶")).toBe(1);
   });
 });
 
