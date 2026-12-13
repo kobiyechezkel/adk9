@@ -16,6 +16,8 @@ const NOT_FOUND: Fail = { ok: false, message: "השיעור לא נמצא" };
 const FILE_NOT_FOUND: Fail = { ok: false, message: "הקובץ לא נמצא" };
 const TOO_MANY: Fail = { ok: false, message: `אפשר לצרף עד ${MAX_LESSON_FILES} קבצים לשיעור. צריך להסיר קובץ קודם.` };
 const UPLOAD_FAILED: Fail = { ok: false, message: "לא ניתן להעלות את הקובץ כעת. נסו שוב בעוד רגע." };
+// The text is written first, so a title or address that fails afterwards leaves the text saved: say exactly that.
+const TEXT_ONLY_SAVED = "טקסט השיעור נשמר, אבל הכותרת והכתובת לא. אפשר לתקן ולשמור שוב.";
 const SAVED_ELSEWHERE =
   "השיעור נשמר בינתיים ממקום אחר (טאב או מכשיר נוסף), ולכן השינויים כאן לא נשמרו. כדאי להעתיק את הטקסט, לרענן את הדף ולהדביק אותו מחדש.";
 
@@ -33,29 +35,32 @@ export async function updateLesson(id: string, _prev: AdminFormState, formData: 
   // Kept as typed (no trim): line breaks and blank lines are the text's paragraphs.
   const body = readField(formData, "body");
   const version = readField(formData, "bodyVersion");
-  const values = { title, slug, body };
+  // bodyVersion travels back in `values`: the form keeps submitting the version its text came from,
+  // and only this editor's own successful text write moves it forward.
+  const values = { title, slug, body, bodyVersion: version };
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors, values };
 
   const supabase = await createSupabaseServerClient();
   const bodyWrite = version
-    ? await supabase.from("lesson_bodies").update({ body }).eq("lesson_id", id).eq("updated_at", version).select("lesson_id")
-    : await supabase.from("lesson_bodies").insert({ lesson_id: id, body }).select("lesson_id");
+    ? await supabase.from("lesson_bodies").update({ body }).eq("lesson_id", id).eq("updated_at", version).select("updated_at")
+    : await supabase.from("lesson_bodies").insert({ lesson_id: id, body }).select("updated_at");
   // 23505: another save created the text row first.
   if (bodyWrite.error?.code === "23505" || (!bodyWrite.error && !bodyWrite.data?.length)) return { ok: false, message: SAVED_ELSEWHERE, values };
   if (bodyWrite.error) {
     logError("updateLesson.body", id, bodyWrite.error);
     return { ok: false, message: SAVE_FAILED, values };
   }
+  values.bodyVersion = bodyWrite.data[0].updated_at;
 
   const { data, error } = await supabase.from("lessons").update({ title, slug }).eq("id", id).select("id");
-  // From here the text is saved: re-render either way, so the form carries the new version.
+  // From here the text is saved: expire the cache and re-render either way.
   contentChanged();
   if (error) {
     const mapped = dbFieldErrors(error);
     if (!mapped) logError("updateLesson", id, error);
     return mapped
-      ? { ok: false, fieldErrors: mapped, values }
-      : { ok: false, message: "הטקסט נשמר, אבל הכותרת לא. נסו לשמור שוב.", values };
+      ? { ok: false, fieldErrors: mapped, message: TEXT_ONLY_SAVED, values }
+      : { ok: false, message: TEXT_ONLY_SAVED, values };
   }
   if (!data.length) return { ...NOT_FOUND, values };
   return { ok: true, message: "השינויים נשמרו.", values };

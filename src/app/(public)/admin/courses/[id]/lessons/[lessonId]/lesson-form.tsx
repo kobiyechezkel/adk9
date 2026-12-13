@@ -35,6 +35,12 @@ export function LessonEditor({
   }
 
   const v = state.values ?? lesson;
+  // The version the text in this form came from: fixed when the form loads, and moved forward only by
+  // this form's own saves (returned in state.values). A page refresh (a file removed, a video finishing)
+  // brings newer props but leaves the typed text, so taking its version from props would let old text
+  // overwrite a newer save. A reload starts over with fresh text and version together.
+  const [loadedVersion] = useState(lesson.bodyVersion);
+  const bodyVersion = state.values?.bodyVersion ?? loadedVersion;
   return (
     <>
       <StatusStrip
@@ -61,8 +67,7 @@ export function LessonEditor({
         </h2>
         {state.message && <FormMessage tone={state.ok ? "notice" : "error"}>{state.message}</FormMessage>}
         {/* Locked while saving: when the save finishes React resets the fields to the saved values, so text typed meanwhile would be lost. */}
-        {/* Controlled, so it follows the page after each save while the fields keep their reset behaviour. */}
-        <input type="hidden" name="bodyVersion" value={lesson.bodyVersion} />
+        <input type="hidden" name="bodyVersion" value={bodyVersion} />
         <fieldset disabled={pending} className="min-w-0 space-y-6">
           <Field label="כותרת" name="title" defaultValue={v.title} error={state.fieldErrors?.title} maxLength={120} />
           <Field
