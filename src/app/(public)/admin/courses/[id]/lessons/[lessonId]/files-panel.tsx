@@ -8,6 +8,9 @@ import { lessonFileUrl, prepareLessonFile, recordLessonFile, removeLessonFile } 
 
 export type LessonFile = { id: string; file_name: string; mime_type: string; size_bytes: number };
 
+// A request that never got an answer (offline, server down) shows a message instead of an error page.
+const NO_CONNECTION = { ok: false as const, message: "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב." };
+
 const KIND: Record<string, string> = {
   "application/pdf": "PDF",
   "application/vnd.ms-powerpoint": "PPT",
@@ -77,7 +80,7 @@ export function FilesPanel({ lessonId, files }: { lessonId: string; files: Lesso
   function open(id: string) {
     setError(null);
     startTransition(async () => {
-      const r = await lessonFileUrl(id);
+      const r = await lessonFileUrl(id).catch(() => NO_CONNECTION);
       if (r.ok) window.location.assign(r.url);
       else setError(r.message);
     });
@@ -86,12 +89,11 @@ export function FilesPanel({ lessonId, files }: { lessonId: string; files: Lesso
   function remove(id: string) {
     setError(null);
     startTransition(async () => {
-      const r = await removeLessonFile(id);
+      const r = await removeLessonFile(id).catch(() => NO_CONNECTION);
       if (r.ok) {
         setConfirming(null);
         focusUpload.current = true;
-      }
-      else setError(r.message);
+      } else setError(r.message);
     });
   }
 

@@ -20,7 +20,7 @@ export type CourseFields = {
 
 /** The status strip and the course form share one "unsaved changes" flag, so a status change never skips a save. */
 export function CourseEditor({ course }: { course: CourseFields }) {
-  const [state, formAction] = useActionState(updateCourse.bind(null, course.id), { ok: false });
+  const [state, formAction, pending] = useActionState(updateCourse.bind(null, course.id), { ok: false });
   const formRef = useFocusFirstInvalid(state);
   const [dirty, setDirty] = useState(false);
   // A successful save clears the flag; checked on each new action result, during render (no effect).
@@ -55,46 +55,49 @@ export function CourseEditor({ course }: { course: CourseFields }) {
           פרטי הקורס
         </h2>
         {state.message && <FormMessage tone={state.ok ? "notice" : "error"}>{state.message}</FormMessage>}
-        <Field label="כותרת" name="title" defaultValue={v.title} error={state.fieldErrors?.title} maxLength={120} />
-        <Field
-          label="כתובת באתר"
-          name="slug"
-          dir="ltr"
-          defaultValue={v.slug}
-          error={state.fieldErrors?.slug}
-          hint={
-            course.status === "published"
-              ? "הקורס מפורסם: שינוי הכתובת ישבור קישורים ששותפו."
-              : "אותיות באנגלית, ספרות ומקפים, למשל puppy-training"
-          }
-        />
-        <Field
-          label="למי הקורס מתאים"
-          name="audience"
-          required={false}
-          defaultValue={v.audience}
-          error={state.fieldErrors?.audience}
-          maxLength={200}
-          hint="שורה אחת, למשל: לבעלי גורים עד גיל שנה"
-        />
-        <Field
-          label="תיאור"
-          name="description"
-          multiline
-          required={false}
-          defaultValue={v.description}
-          error={state.fieldErrors?.description}
-          hint="שורה ריקה מתחילה פסקה חדשה."
-        />
-        <Field
-          label="מחיר בשקלים"
-          name="price"
-          inputMode="decimal"
-          required={false}
-          defaultValue={v.price}
-          error={state.fieldErrors?.price}
-          hint="למשל 149 או 149.90. בלי מחיר אפשר לשמור, אבל לא לפרסם."
-        />
+        {/* Locked while saving: when the save finishes React resets the fields to the saved values, so text typed meanwhile would be lost. */}
+        <fieldset disabled={pending} className="min-w-0 space-y-6">
+          <Field label="כותרת" name="title" defaultValue={v.title} error={state.fieldErrors?.title} maxLength={120} />
+          <Field
+            label="כתובת באתר"
+            name="slug"
+            dir="ltr"
+            defaultValue={v.slug}
+            error={state.fieldErrors?.slug}
+            hint={
+              course.status === "published"
+                ? "הקורס מפורסם: שינוי הכתובת ישבור קישורים ששותפו."
+                : "אותיות באנגלית, ספרות ומקפים, למשל puppy-training"
+            }
+          />
+          <Field
+            label="למי הקורס מתאים"
+            name="audience"
+            required={false}
+            defaultValue={v.audience}
+            error={state.fieldErrors?.audience}
+            maxLength={200}
+            hint="שורה אחת, למשל: לבעלי גורים עד גיל שנה"
+          />
+          <Field
+            label="תיאור"
+            name="description"
+            multiline
+            required={false}
+            defaultValue={v.description}
+            error={state.fieldErrors?.description}
+            hint="שורה ריקה מתחילה פסקה חדשה."
+          />
+          <Field
+            label="מחיר בשקלים"
+            name="price"
+            inputMode="decimal"
+            required={false}
+            defaultValue={v.price}
+            error={state.fieldErrors?.price}
+            hint="למשל 149 או 149.90. בלי מחיר אפשר לשמור, אבל לא לפרסם."
+          />
+        </fieldset>
         <SubmitButton>שמירת פרטי הקורס</SubmitButton>
       </form>
     </>

@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { contentChanged, dbFieldErrors, logError, neighbour, readTitleSlug, SAVE_FAILED } from "@/lib/admin-content";
+import { contentChanged, dbFieldErrors, logError, readTitleSlug, SAVE_FAILED } from "@/lib/admin-content";
 import { isAdmin, NOT_ALLOWED, type AdminFormState, type Fail } from "@/lib/auth/admin-action";
 import { readField } from "@/lib/auth/validate";
 import { canTransition, parseShekelsToAgorot, STATUS_ACTIONS, type ContentStatus } from "@/lib/content";
@@ -13,6 +13,7 @@ type Ok = { ok: true };
 type Direction = "up" | "down";
 
 const NOT_FOUND: Fail = { ok: false, message: "הקורס לא נמצא" };
+const STALE: Fail = { ok: false, message: "המצב השתנה בינתיים. רעננו את הדף ונסו שוב." };
 
 /** "New course": title and slug. Creates a draft at the end of the list and opens its editor. */
 export async function createCourse(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
@@ -75,12 +76,14 @@ export async function setCourseStatus(id: string, to: ContentStatus): Promise<Ok
   if (!course) return NOT_FOUND;
   if (!canTransition(course.status, to)) return { ok: false, message: "אי אפשר לעבור למצב הזה מהמצב הנוכחי" };
 
-  const { error } = await supabase.from("courses").update({ status: to }).eq("id", id);
+  // The status read above is part of the write, so a change made meanwhile (another tab) can't be overwritten.
+  const { data: changed, error } = await supabase.from("courses").update({ status: to }).eq("id", id).eq("status", course.status).select("id");
   if (error) {
     if (dbFieldErrors(error)?.price) return { ok: false, message: "צריך לקבוע מחיר ולשמור לפני הפרסום" };
     logError("setCourseStatus", id, error);
     return { ok: false, message: SAVE_FAILED };
   }
+  if (!changed?.length) return STALE;
   contentChanged();
   return { ok: true };
 }
@@ -158,7 +161,9 @@ export async function moveLesson(id: string, direction: Direction): Promise<Ok |
 
 /**
  * Swaps sort_order with the neighbour in display order, by two updates. A move at the edge is a no-op.
- * A rare partial swap (second update fails) only affects order, and the next move fixes it (design §5).
+ * Tied sort_orders (two creates at the same moment) are first renumbered 1..n in display order, so the
+ * swap keeps every other row in place. A rare partial write only affects order, and the next move fixes
+ * it (design §5); the list is re-read either way.
  */
 async function swap(
   table: "courses" | "lessons",
@@ -166,18 +171,23 @@ async function swap(
   id: string,
   direction: Direction,
 ): Promise<Ok | Fail> {
-  const self = rows.find((r) => r.id === id);
-  const other = neighbour(rows, id, direction);
-  if (!self || !other) return { ok: true };
-  // Equal sort_orders would swap to the same order; step past the neighbour instead.
-  const [a, b] = self.sort_order === other.sort_order ? [other.sort_order + (direction === "up" ? -1 : 1), self.sort_order] : [other.sort_order, self.sort_order];
+  const i = rows.findIndex((r) => r.id === id);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || !rows[j]) return { ok: true };
+  const tied = new Set(rows.map((r) => r.sort_order)).size < rows.length;
+  const order = rows.map((r, k) => ({ id: r.id, from: r.sort_order, to: tied ? k + 1 : r.sort_order }));
+  [order[i].to, order[j].to] = [order[j].to, order[i].to];
+
   const supabase = await createSupabaseServerClient();
-  for (const [rowId, sort_order] of [[self.id, a], [other.id, b]] as const) {
-    const { error } = await supabase.from(table).update({ sort_order }).eq("id", rowId);
+  let wrote = false;
+  for (const row of order.filter((r) => r.to !== r.from)) {
+    const { error } = await supabase.from(table).update({ sort_order: row.to }).eq("id", row.id);
     if (error) {
-      logError(`move:${table}`, rowId, error);
+      logError(`move:${table}`, row.id, error);
+      if (wrote) contentChanged();
       return { ok: false, message: SAVE_FAILED };
     }
+    wrote = true;
   }
   contentChanged();
   return { ok: true };

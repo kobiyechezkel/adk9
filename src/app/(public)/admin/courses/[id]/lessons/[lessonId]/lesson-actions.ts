@@ -55,11 +55,13 @@ export async function setLessonStatus(id: string, to: ContentStatus): Promise<Ok
   const { data: lesson } = await supabase.from("lessons").select("status").eq("id", id).maybeSingle();
   if (!lesson) return NOT_FOUND;
   if (!canTransition(lesson.status, to)) return { ok: false, message: "אי אפשר לעבור למצב הזה מהמצב הנוכחי" };
-  const { error } = await supabase.from("lessons").update({ status: to }).eq("id", id);
+  // The status read above is part of the write, so a change made meanwhile (another tab) can't be overwritten.
+  const { data: changed, error } = await supabase.from("lessons").update({ status: to }).eq("id", id).eq("status", lesson.status).select("id");
   if (error) {
     logError("setLessonStatus", id, error);
     return { ok: false, message: SAVE_FAILED };
   }
+  if (!changed?.length) return { ok: false, message: "המצב השתנה בינתיים. רעננו את הדף ונסו שוב." };
   contentChanged();
   return { ok: true };
 }
@@ -111,11 +113,9 @@ export async function recordLessonFile(lessonId: string, path: string, fileName:
   if (existing) return { ok: true };
   const count = await fileCount(supabase, lessonId);
   if (count === null) return UPLOAD_FAILED;
-  if (count >= MAX_LESSON_FILES) {
-    // A second tab won the race for the last slot: drop the extra object instead of leaving it unrecorded.
-    await supabase.storage.from(BUCKET).remove([path]);
-    return TOO_MANY;
-  }
+  // shortcut: the object stays unrecorded (admin-only, uses quota) rather than risk deleting one a concurrent
+  // replay of this same path just recorded; orphan cleanup is a Future Improvement in the design.
+  if (count >= MAX_LESSON_FILES) return TOO_MANY;
 
   const { data: info, error: infoError } = await supabase.storage.from(BUCKET).info(path);
   if (infoError || !info?.size || !info.contentType) {
@@ -150,7 +150,13 @@ export async function recordLessonFile(lessonId: string, path: string, fileName:
     .order("id")
     .limit(MAX_LESSON_FILES);
   if (kept && !kept.some((r) => r.id === row.id)) {
-    await supabase.from("lesson_files").delete().eq("id", row.id);
+    // Row first: if it can't be removed, keep its object so the row never points at nothing.
+    const { error: backOutError } = await supabase.from("lesson_files").delete().eq("id", row.id);
+    if (backOutError) {
+      logError("recordLessonFile.backOut", lessonId, backOutError);
+      refresh();
+      return UPLOAD_FAILED;
+    }
     await supabase.storage.from(BUCKET).remove([path]);
     refresh();
     return TOO_MANY;

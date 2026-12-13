@@ -110,10 +110,19 @@ describe("setCourseStatus", () => {
   });
 
   it("publishes and expires the catalog cache", async () => {
-    db.queue("courses", { data: { status: "draft" } }, {});
+    db.queue("courses", { data: { status: "draft" } }, { data: [{ id: COURSE }] });
     expect(await setCourseStatus(COURSE, "published")).toEqual({ ok: true });
     expect(db.writes("courses", "update")).toEqual([{ status: "published" }]);
     expect(updateTag).toHaveBeenCalledWith("content");
+  });
+});
+
+describe("setCourseStatus, changed meanwhile", () => {
+  it("writes only if the status is still the one it read, and says so when it is not", async () => {
+    db.queue("courses", { data: { status: "draft" } }, { data: [] });
+    expect(await setCourseStatus(COURSE, "archived")).toEqual({ ok: false, message: expect.stringContaining("השתנה") });
+    expect(db.calls.at(-1)?.ops).toContainEqual(["eq", ["status", "draft"]]);
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });
 
@@ -137,10 +146,18 @@ describe("moveCourse", () => {
     expect(updateTag).toHaveBeenCalledWith("content");
   });
 
-  it("still reorders rows that share a sort_order", async () => {
-    db.queue("courses", { data: [{ id: OTHER, sort_order: 5 }, { id: COURSE, sort_order: 5 }] });
-    await moveCourse(COURSE, "up");
-    expect(db.writes("courses", "update")).toEqual([{ sort_order: 4 }, { sort_order: 5 }]);
+  it("renumbers tied rows in display order, so the swap keeps every other row in place", async () => {
+    const THIRD = "44444444-4444-4444-8444-444444444444";
+    db.queue("courses", { data: [{ id: OTHER, sort_order: 1 }, { id: COURSE, sort_order: 2 }, { id: THIRD, sort_order: 2 }] });
+    await moveCourse(COURSE, "down");
+    // Display A(1) B(2) C(2) -> 1,2,3 -> swap B and C: B gets 3, C gets 2.
+    expect(db.writes("courses", "update")).toEqual([{ sort_order: 3 }]);
+  });
+
+  it("re-reads the list after a partial swap", async () => {
+    db.queue("courses", { data: rows }, {}, { error: { message: "down" } });
+    expect((await moveCourse(COURSE, "down")).ok).toBe(false);
+    expect(updateTag).toHaveBeenCalledWith("content");
   });
 });
 

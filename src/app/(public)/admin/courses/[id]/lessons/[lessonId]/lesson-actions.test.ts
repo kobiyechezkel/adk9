@@ -65,6 +65,12 @@ describe("updateLesson", () => {
   });
 });
 
+it("setLessonStatus refuses when the status changed meanwhile", async () => {
+  db.queue("lessons", { data: { status: "draft" } }, { data: [] });
+  expect(await setLessonStatus(LESSON, "published")).toEqual({ ok: false, message: expect.stringContaining("השתנה") });
+  expect(updateTag).not.toHaveBeenCalled();
+});
+
 it("setLessonStatus rejects restoring straight to published", async () => {
   db.queue("lessons", { data: { status: "archived" } });
   expect((await setLessonStatus(LESSON, "published")).ok).toBe(false);
@@ -124,10 +130,17 @@ describe("recordLessonFile", () => {
     expect(db.storageCalls.at(-1)).toEqual(["remove", [[PATH]]]);
   });
 
-  it("removes the object when the cap was reached meanwhile", async () => {
+  it("refuses when the cap was reached meanwhile, and leaves the object (a replay may have recorded it)", async () => {
     db.queue("lesson_files", { data: null }, { count: 2 });
     expect((await recordLessonFile(LESSON, PATH, "a.pdf")).ok).toBe(false);
-    expect(db.storageCalls).toEqual([["remove", [[PATH]]]]);
+    expect(db.storageCalls).toEqual([]);
+  });
+
+  it("keeps the object when backing out its row fails", async () => {
+    db.queue("lesson_files", { data: null }, { count: 1 }, { data: { id: FILE_ID } }, { data: [{ id: LESSON }, { id: OTHER }] }, { error: { message: "down" } });
+    db.storage.info = { data: { size: 1234, contentType: "application/pdf" } };
+    expect((await recordLessonFile(LESSON, PATH, "a.pdf")).ok).toBe(false);
+    expect(db.storageCalls.map(([m]) => m)).toEqual(["info"]);
   });
 });
 

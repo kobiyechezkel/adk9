@@ -39,13 +39,3 @@ export function dbFieldErrors(error: { message: string }): Record<string, string
 export function logError(at: string, id: string, error: unknown) {
   console.error(JSON.stringify({ at, id, error: error instanceof Error ? error.message : (error as { message?: string })?.message ?? String(error) }));
 }
-
-/**
- * The neighbour to swap with when moving a row up or down a list in display order (sort_order, created_at),
- * or null at the edge. Archived rows are left out of the list by the caller.
- */
-export function neighbour<T extends { id: string }>(rows: T[], id: string, direction: "up" | "down"): T | null {
-  const i = rows.findIndex((r) => r.id === id);
-  if (i < 0) return null;
-  return rows[direction === "up" ? i - 1 : i + 1] ?? null;
-}

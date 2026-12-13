@@ -79,7 +79,13 @@ export function StatusStrip({ status, noun, setStatus, dirty, publishBlocked, pu
     setConfirm(null);
   }
 
+  /** Unsaved edits, a request in flight, or a publish block: checked again on the confirm button, since the form can change while its panel is open. */
+  function lockedFor(to: ContentStatus) {
+    return dirty || pending || (to === "published" && status === "draft" && Boolean(publishBlocked));
+  }
+
   function run(to: ContentStatus) {
+    if (lockedFor(to)) return;
     // From the panel: if the change fails, focus returns to the button; if it succeeds, the status line takes it.
     if (confirm) refocus.current = to;
     setError(null);
@@ -138,7 +144,13 @@ export function StatusStrip({ status, noun, setStatus, dirty, publishBlocked, pu
         >
           <p className="font-semibold leading-relaxed">{confirm.text}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <button type="button" onClick={() => run(confirm.to)} className={buttonClasses("primary", "md")}>
+            <button
+              type="button"
+              aria-disabled={lockedFor(confirm.to) || undefined}
+              aria-describedby={dirty ? `${id}-dirty` : undefined}
+              onClick={() => run(confirm.to)}
+              className={buttonClasses("primary", "md", "aria-disabled:cursor-not-allowed aria-disabled:opacity-50")}
+            >
               {confirm.label}
             </button>
             <button type="button" onClick={closeConfirm} className="inline-flex min-h-11 items-center font-bold underline decoration-2 underline-offset-[0.2em]">
