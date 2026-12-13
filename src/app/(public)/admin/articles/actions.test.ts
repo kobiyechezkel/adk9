@@ -66,13 +66,17 @@ describe("createArticle", () => {
 });
 
 describe("updateArticle", () => {
-  it("saves the row with the body as typed", async () => {
-    db.queue("articles", { data: { cover_path: null } }, { data: [{ id: ID }] });
+  const ops = (i: number) => db.calls.filter((c) => c.table === "articles")[i].ops;
+
+  it("saves the row with the body as typed, conditional on the loaded cover", async () => {
+    db.queue("articles", { data: [{ id: ID }] });
     const r = await updateArticle(ID, { ok: false }, form({ ...base, body: "  שורה\n\nפסקה  " }));
     expect(r).toMatchObject({ ok: true });
     expect(db.writes("articles", "update")).toEqual([
       { title: base.title, slug: base.slug, summary: "", body: "  שורה\n\nפסקה  ", cover_path: null, cover_alt: "" },
     ]);
+    expect(ops(0)).toContainEqual(["is", ["cover_path", null]]);
+    expect(ops(0)).not.toContainEqual(["neq", ["status", "published"]]);
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -82,15 +86,20 @@ describe("updateArticle", () => {
     expect(db.calls).toEqual([]);
   });
 
+  it("writes an empty body only where the article is not published", async () => {
+    db.queue("articles", { data: [{ id: ID }] });
+    expect(await updateArticle(ID, { ok: false }, form({ ...base, body: " \u00a0\n " }))).toMatchObject({ ok: true });
+    expect(ops(0)).toContainEqual(["neq", ["status", "published"]]);
+  });
+
   it("refuses to empty the body of a published article", async () => {
-    db.queue("articles", { data: { cover_path: null, status: "published" } });
+    db.queue("articles", { data: [] }, { data: { status: "published", cover_path: null } });
     const r = await updateArticle(ID, { ok: false }, form({ ...base, body: " \n " }));
     expect(r).toMatchObject({ ok: false, fieldErrors: { body: expect.any(String) } });
-    expect(db.writes("articles", "update")).toEqual([]);
   });
 
   it("counts a submitted line break once, as the textarea does", async () => {
-    db.queue("articles", { data: { cover_path: null, status: "draft" } }, { data: [{ id: ID }] });
+    db.queue("articles", { data: [{ id: ID }] });
     const summary = "א".repeat(99) + "\r\n" + "ב".repeat(100);
     expect(await updateArticle(ID, { ok: false }, form({ ...base, summary }))).toMatchObject({ ok: true });
   });
@@ -108,46 +117,46 @@ describe("updateArticle", () => {
     expect(db.calls).toEqual([]);
   });
 
-  it("replaces the cover: checks the new object, writes on the old cover, then removes the old object", async () => {
-    db.queue("articles", { data: { cover_path: OLD } }, { data: [{ id: ID }] });
+  it("replaces the cover: checks the new object, writes on the loaded cover, then removes it", async () => {
+    db.queue("articles", { data: [{ id: ID }] });
     db.storage.info = { data: { size: 1234 } };
-    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_path: NEW, cover_alt: "כלב יושב" }));
+    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_loaded: OLD, cover_path: NEW, cover_alt: "כלב יושב" }));
     expect(r).toMatchObject({ ok: true });
-    const write = db.calls.filter((c) => c.table === "articles")[1].ops;
-    expect(write).toContainEqual(["eq", ["cover_path", OLD]]);
+    expect(ops(0)).toContainEqual(["eq", ["cover_path", OLD]]);
     expect(db.storageCalls).toEqual([
       ["info", [NEW]],
       ["remove", [[OLD]]],
     ]);
   });
 
-  it("refuses a new cover that is not in Storage (a stale tab), keeping the saved one", async () => {
-    db.queue("articles", { data: { cover_path: OLD } });
+  it("refuses a new cover that is not in Storage, keeping the loaded one", async () => {
     db.storage.info = { error: { message: "not found" } };
-    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_path: NEW, cover_alt: "כלב" }));
+    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_loaded: OLD, cover_path: NEW, cover_alt: "כלב" }));
     expect(r).toMatchObject({ ok: false, values: { cover_path: OLD } });
     expect(db.writes("articles", "update")).toEqual([]);
   });
 
-  it("does not remove anything when another save changed the cover first", async () => {
-    db.queue("articles", { data: { cover_path: OLD } }, { data: [] });
+  it("a tab that loaded an older cover gets STALE and removes nothing, even if that cover still exists", async () => {
+    // Another save already replaced OLD with something else and is about to remove OLD.
+    db.queue("articles", { data: [] }, { data: { status: "draft", cover_path: NEW } });
     db.storage.info = { data: { size: 1 } };
-    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_path: NEW, cover_alt: "כלב" }));
+    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_loaded: OLD, cover_path: OLD, cover_alt: "כלב" }));
     expect(r).toMatchObject({ ok: false, message: expect.stringContaining("השתנה") });
-    expect(db.storageCalls.map(([m]) => m)).toEqual(["info"]);
+    expect(ops(0)).toContainEqual(["eq", ["cover_path", OLD]]);
+    expect(db.storageCalls).toEqual([]);
   });
 
-  it("removes the cover: clears path and alt, then the object", async () => {
-    db.queue("articles", { data: { cover_path: OLD } }, { data: [{ id: ID }] });
-    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_alt: "ישן" }));
+  it("removes the cover: clears path and alt, then the loaded object", async () => {
+    db.queue("articles", { data: [{ id: ID }] });
+    const r = await updateArticle(ID, { ok: false }, form({ ...base, cover_loaded: OLD, cover_alt: "ישן" }));
     expect(r).toMatchObject({ ok: true });
     expect(db.writes("articles", "update")[0]).toMatchObject({ cover_path: null, cover_alt: "" });
     expect(db.storageCalls).toEqual([["remove", [[OLD]]]]);
   });
 
   it("keeps an unchanged cover without checking or removing it", async () => {
-    db.queue("articles", { data: { cover_path: OLD } }, { data: [{ id: ID }] });
-    expect(await updateArticle(ID, { ok: false }, form({ ...base, cover_path: OLD, cover_alt: "כלב" }))).toMatchObject({ ok: true });
+    db.queue("articles", { data: [{ id: ID }] });
+    expect(await updateArticle(ID, { ok: false }, form({ ...base, cover_loaded: OLD, cover_path: OLD, cover_alt: "כלב" }))).toMatchObject({ ok: true });
     expect(db.storageCalls).toEqual([]);
   });
 });
@@ -157,6 +166,7 @@ describe("setArticleStatus", () => {
     db.queue("articles", { data: { status: "draft", body: "טקסט" } }, { data: [{ id: ID }] });
     expect(await setArticleStatus(ID, "published")).toEqual({ ok: true });
     expect(db.writes("articles", "update")).toEqual([{ status: "published" }]);
+    expect(db.calls.filter((c) => c.table === "articles")[1].ops).toContainEqual(["filter", ["body", "match", expect.stringContaining("\\s")]]);
     expect(updateTag).toHaveBeenCalledWith("content");
   });
 

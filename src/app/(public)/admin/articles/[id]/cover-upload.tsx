@@ -24,6 +24,7 @@ export function CoverUpload({
   alt,
   altError,
   onChange,
+  onUploading,
 }: {
   articleId: string;
   /** The cover the article has now, as saved. */
@@ -33,6 +34,8 @@ export function CoverUpload({
   alt: string;
   altError?: string;
   onChange: () => void;
+  /** The form refuses to save while an upload runs: a save would remount this panel and lose the new cover. */
+  onUploading: (uploading: boolean) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [path, setPath] = useState(initialPath);
@@ -50,6 +53,7 @@ export function CoverUpload({
     const check = checkUpload(COVER_RULE, file);
     if (!check.ok) return setError(check.message);
     setUploading(true);
+    onUploading(true);
     try {
       const signed = await prepareCoverUpload(articleId, { name: file.name, size: file.size });
       if (!signed.ok) return setError(signed.message);
@@ -64,6 +68,7 @@ export function CoverUpload({
       setError(FAILED);
     } finally {
       setUploading(false);
+      onUploading(false);
       if (input.current) input.current.value = "";
     }
   }
@@ -74,6 +79,8 @@ export function CoverUpload({
     <fieldset className="min-w-0 border-2 border-foreground p-5 sm:p-6">
       <legend className="px-1 text-[1.0625rem] font-semibold">תמונה ראשית</legend>
       <input type="hidden" name="cover_path" value={path} />
+      {/* The cover this editor loaded: the save is conditional on it still being the article's cover. */}
+      <input type="hidden" name="cover_loaded" value={savedPath} />
       <p className="leading-relaxed text-muted">לא חובה. JPEG, PNG או WebP, עד 5MB. מופיעה בראש המאמר, ברשימת המאמרים ובתצוגה של קישור ששותף.</p>
 
       {path && (

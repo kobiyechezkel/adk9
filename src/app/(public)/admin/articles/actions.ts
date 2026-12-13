@@ -16,6 +16,14 @@ const BUCKET = "article-images";
 const NOT_FOUND: Fail = { ok: false, message: "המאמר לא נמצא" };
 const STALE = "המאמר השתנה בינתיים (בטאב או במכשיר אחר). רעננו את הדף ונסו שוב.";
 const NEEDS_BODY = "צריך לכתוב את המאמר ולשמור לפני הפרסום";
+const EMPTY_PUBLISHED = "מאמר מפורסם לא יכול להיות ריק. כדי להוריד אותו מהאתר, החזירו אותו לטיוטה.";
+/**
+ * "Has a character JS trim() would keep": the same class as courses_published_needs_audience (decisions.md #29).
+ * Written with \s and \uXXXX escapes so one string works as a JS RegExp and as a Postgres regex (PostgREST `match`),
+ * which lets the publish write itself require a non-blank body.
+ */
+const NONBLANK = String.raw`[^\s   -     　﻿]`;
+const hasText = (s: string) => new RegExp(NONBLANK).test(s);
 
 /** "New article": title and slug. Creates a draft and opens its editor. */
 export async function createArticle(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
@@ -37,10 +45,11 @@ export async function createArticle(_prev: AdminFormState, formData: FormData): 
 
 /**
  * The article editor form, one row. The cover arrives as the path prepareCoverUpload signed (a hidden field;
- * "" removes the cover). A new path must be one this article's upload could have made and must exist in
- * Storage, which also catches a stale tab sending a cover another save already removed. The write is
- * conditional on the cover the row had when read, so the old object removed afterwards is never one a
- * concurrent save just set.
+ * "" removes the cover). A new path must be one this article's upload could have made and must exist in Storage.
+ * The write is conditional on the cover the editor loaded (`cover_loaded`): a tab opened before another save
+ * changed the cover gets STALE instead of re-attaching an object that save is about to remove, and the object
+ * removed afterwards is exactly the one this write replaced. An empty body is written only where the article is
+ * not published, in the same statement, so a publish racing this save can't leave a blank page live.
  */
 export async function updateArticle(id: string, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   if (!(await isAdmin())) return NOT_ALLOWED;
@@ -51,6 +60,7 @@ export async function updateArticle(id: string, _prev: AdminFormState, formData:
   // Kept as typed (no trim): blank lines are the paragraphs.
   const body = readField(formData, "body");
   const coverPath = readField(formData, "cover_path");
+  const loadedPath = readField(formData, "cover_loaded") || null;
   const coverAlt = readField(formData, "cover_alt").trim();
   const values = { title, slug, summary, body, cover_path: coverPath, cover_alt: coverAlt };
   if (summary.length > SUMMARY_MAX) fieldErrors.summary = `עד ${SUMMARY_MAX} תווים (עכשיו ${summary.length}).`;
@@ -61,34 +71,37 @@ export async function updateArticle(id: string, _prev: AdminFormState, formData:
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors, values };
 
   const supabase = await createSupabaseServerClient();
-  const { data: current } = await supabase.from("articles").select("cover_path, status").eq("id", id).maybeSingle();
-  if (!current) return { ...NOT_FOUND, values };
-  // Publishing refuses an empty article (setArticleStatus); saving a live one empty would leave a blank page up.
-  if (current.status === "published" && !body.trim())
-    return { ok: false, fieldErrors: { body: "מאמר מפורסם לא יכול להיות ריק. כדי להוריד אותו מהאתר, החזירו אותו לטיוטה." }, values };
-  const oldPath = current.cover_path;
   const newPath = coverPath || null;
+  const blank = !hasText(body);
 
-  if (newPath && newPath !== oldPath) {
+  if (newPath && newPath !== loadedPath) {
     const { data: info, error: infoError } = await supabase.storage.from(BUCKET).info(newPath);
-    if (infoError || !info?.size) return { ok: false, message: "התמונה לא נמצאה. צריך להעלות אותה שוב.", values: { ...values, cover_path: oldPath ?? "" } };
+    if (infoError || !info?.size) return { ok: false, message: "התמונה לא נמצאה. צריך להעלות אותה שוב.", values: { ...values, cover_path: loadedPath ?? "" } };
   }
 
-  const update = supabase
+  let update = supabase
     .from("articles")
     .update({ title, slug, summary, body, cover_path: newPath, cover_alt: newPath ? coverAlt : "" })
     .eq("id", id);
-  const { data, error } = await (oldPath ? update.eq("cover_path", oldPath) : update.is("cover_path", null)).select("id");
+  update = loadedPath ? update.eq("cover_path", loadedPath) : update.is("cover_path", null);
+  if (blank) update = update.neq("status", "published");
+  const { data, error } = await update.select("id");
   if (error) {
     const mapped = dbFieldErrors(error);
     if (!mapped) logError("updateArticle", id, error);
     return mapped ? { ok: false, fieldErrors: mapped, values } : { ok: false, message: SAVE_FAILED, values };
   }
-  if (!data.length) return { ok: false, message: STALE, values };
+  if (!data.length) {
+    // Nothing written: tell an empty published article apart from a change made elsewhere, or a missing row.
+    const { data: row } = await supabase.from("articles").select("status, cover_path").eq("id", id).maybeSingle();
+    if (!row) return { ...NOT_FOUND, values };
+    if (blank && row.status === "published" && row.cover_path === loadedPath) return { ok: false, fieldErrors: { body: EMPTY_PUBLISHED }, values };
+    return { ok: false, message: STALE, values };
+  }
 
-  if (oldPath && oldPath !== newPath) {
+  if (loadedPath && loadedPath !== newPath) {
     // The row no longer points at it; a failure only leaves an unlisted object (orphan cleanup, design Future Improvements).
-    const { error: removeError } = await supabase.storage.from(BUCKET).remove([oldPath]);
+    const { error: removeError } = await supabase.storage.from(BUCKET).remove([loadedPath]);
     if (removeError) logError("updateArticle.removeCover", id, removeError);
   }
   contentChanged();
@@ -103,9 +116,12 @@ export async function setArticleStatus(id: string, to: ContentStatus): Promise<O
   const { data: article } = await supabase.from("articles").select("status, body").eq("id", id).maybeSingle();
   if (!article) return NOT_FOUND;
   if (!canTransition(article.status, to)) return { ok: false, message: "אי אפשר לעבור למצב הזה מהמצב הנוכחי" };
-  if (to === "published" && !article.body.trim()) return { ok: false, message: NEEDS_BODY };
-  // The status read above is part of the write, so a change made meanwhile (another tab) can't be overwritten.
-  const { data: changed, error } = await supabase.from("articles").update({ status: to }).eq("id", id).eq("status", article.status).select("id");
+  if (to === "published" && !hasText(article.body)) return { ok: false, message: NEEDS_BODY };
+  // The status read above is part of the write, so a change made meanwhile (another tab) can't be overwritten;
+  // publishing also requires the body to have text at write time, so a save emptying it meanwhile can't slip through.
+  let write = supabase.from("articles").update({ status: to }).eq("id", id).eq("status", article.status);
+  if (to === "published") write = write.filter("body", "match", NONBLANK);
+  const { data: changed, error } = await write.select("id");
   if (error) {
     logError("setArticleStatus", id, error);
     return { ok: false, message: SAVE_FAILED };

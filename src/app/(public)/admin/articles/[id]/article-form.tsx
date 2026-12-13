@@ -34,6 +34,10 @@ export function ArticleEditor({ article }: { article: ArticleFields }) {
     setRound(round + 1);
     if (state.ok) setDirty(false);
   }
+  // A save while a cover uploads would remount the cover panel and lose the new cover: hold it until the upload ends.
+  const [uploading, setUploading] = useState(false);
+  const [heldSave, setHeldSave] = useState(false);
+  if (heldSave && !uploading) setHeldSave(false);
 
   return (
     <>
@@ -56,6 +60,11 @@ export function ArticleEditor({ article }: { article: ArticleFields }) {
           setDirty(true);
           const target = e.target as HTMLInputElement;
           if (target.name === "summary") setSummaryLength(target.value.length);
+        }}
+        onSubmit={(e) => {
+          if (!uploading) return;
+          e.preventDefault(); // covers the button and Enter in a field alike
+          setHeldSave(true);
         }}
         aria-labelledby="article-form-title"
         className="mt-10 space-y-6"
@@ -103,6 +112,7 @@ export function ArticleEditor({ article }: { article: ArticleFields }) {
             alt={v.cover_alt}
             altError={state.fieldErrors?.cover_alt}
             onChange={() => setDirty(true)}
+            onUploading={setUploading}
           />
           <Field
             label="המאמר"
@@ -115,6 +125,11 @@ export function ArticleEditor({ article }: { article: ArticleFields }) {
             hint="שורה ריקה מתחילה פסקה חדשה."
           />
         </fieldset>
+        {heldSave && (
+          <p role="status" className="font-semibold">
+            התמונה עוד עולה. אפשר לשמור ברגע שההעלאה תסתיים.
+          </p>
+        )}
         <SubmitButton>שמירת המאמר</SubmitButton>
       </form>
     </>
