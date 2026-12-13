@@ -79,11 +79,3 @@ export const footerLinks: NavLink[] = [
   { label: "מדיניות פרטיות", href: "/privacy" },
   { label: "תנאי שימוש", href: "/terms" },
 ];
-
-/**
- * Content flags. No CMS until Sprint 4, so nothing is published yet.
- * TODO(S4): replace with queries for published articles / approved stories.
- */
-export async function getPublishedContentFlags() {
-  return { hasArticles: false, hasStories: false };
-}

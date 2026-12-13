@@ -18,6 +18,8 @@ type FieldProps = {
   required?: boolean;
   /** A <textarea> with the same label, hint and error wiring. */
   multiline?: boolean;
+  /** Textarea height in lines (default 8). */
+  rows?: number;
   /** For Latin-only values in a Hebrew form, such as a slug. */
   dir?: "ltr";
   inputMode?: "decimal";
@@ -35,6 +37,7 @@ export function Field({
   hint,
   required = true,
   multiline,
+  rows = 8,
   dir,
   inputMode,
   maxLength,
@@ -60,7 +63,7 @@ export function Field({
             defaultValue={defaultValue}
             required={required}
             maxLength={maxLength}
-            rows={8}
+            rows={rows}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className="block w-full resize-y rounded-none border-2 border-muted bg-transparent px-3 py-2 text-lg leading-relaxed transition-colors focus:border-foreground aria-[invalid=true]:border-brand"

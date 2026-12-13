@@ -6,7 +6,7 @@ const PUBLIC_ROUTES = [
   "/articles",
   "/free",
   "/student-stories",
-  "/courses",
+  "/courses",
   "/contact",
   "/training-assessment",
   "/privacy",
@@ -184,9 +184,9 @@ test("mobile drawer opens and closes with Escape, returning focus", async ({ pag
   await expect(drawer.getByRole("link", { name: "כל הקורסים" })).toHaveCount(0);
 });
 
-test("articles and stories stay out of the nav until content is published", async ({ page }) => {
+// Articles: e2e/articles.spec.ts checks the nav item against what is published.
+test("stories stay out of the nav until content is published", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator('header a[href="/articles"]')).toHaveCount(0);
   await expect(page.locator('header a[href="/student-stories"]')).toHaveCount(0);
   await expect(page.locator('header a[href="/plans"]')).toHaveCount(2); // desktop + drawer
 });

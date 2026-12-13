@@ -53,7 +53,8 @@ async function Preview({ params }: { params: Params }) {
 
   return (
     <>
-      <div role="note" className="border-b-2 border-foreground bg-surface">
+      {/* Task screen: no door pair, which on desktop would cover the "back to editing" link at the banner's end. */}
+      <div role="note" data-no-sticky-doors="" className="border-b-2 border-foreground bg-surface">
         <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
           <p>
             <strong className="font-bold">תצוגה מקדימה.</strong> {note}

@@ -32,6 +32,22 @@ export const AUDIENCE_MAX = 60;
 
 export const SUMMARY_LENGTH = 160;
 
+/** Kobi's own article summary: a link-preview line, so short. Counted in UTF-16 units like AUDIENCE_MAX. */
+export const SUMMARY_MAX = 200;
+
+/** Public address of an article cover. The bucket is public (decisions.md #30); null without Supabase. */
+export function coverUrl(path: string): string | null {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  return base ? `${base}/storage/v1/object/public/article-images/${path}` : null;
+}
+
+const DATE = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jerusalem" });
+
+/** "13 בדצמבר 2026", in Israel time whatever the server's zone. */
+export function formatDate(iso: string): string {
+  return DATE.format(new Date(iso));
+}
+
 /** The article's own summary, else the start of the body cut at a word boundary. */
 export function articleSummary(summary: string, body: string): string {
   const own = summary.trim();

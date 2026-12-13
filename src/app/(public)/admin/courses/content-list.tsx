@@ -9,9 +9,9 @@ type Move = (id: string, direction: "up" | "down") => Promise<{ ok: true } | { o
 
 /**
  * A ruled index of courses or lessons in display order (DESIGN.md › Area Page list rules), each row opening
- * its editor, with up/down at the row's end. Archived rows follow in a collapsed section, without reordering.
+ * its editor, with up/down at the row's end when the list has a manual order (articles don't). Archived rows follow in a collapsed section, without reordering.
  */
-export function ContentList({ items, move, empty, label }: { items: ContentItem[]; move: Move; empty: string; label: string }) {
+export function ContentList({ items, move, empty, label }: { items: ContentItem[]; move?: Move; empty: string; label: string }) {
   const active = items.filter((i) => i.status !== "archived");
   const archived = items.filter((i) => i.status === "archived");
   return (
