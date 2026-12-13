@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CourseView } from "@/components/course-view";
 import { getPublishedCourse } from "@/lib/catalog";
 import { articleSummary, isValidSlug } from "@/lib/content";
+import { metadataBaseUrl } from "@/lib/site-url";
 
 type Params = Promise<{ courseSlug: string }>;
 
@@ -17,8 +18,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!course) return { title: "הקורס לא נמצא", robots: { index: false } };
   const description = articleSummary("", course.description) || course.audience || undefined;
   const url = `/courses/${course.slug}`;
-  // Relative URLs need metadataBase, which the root layout sets only from NEXT_PUBLIC_SITE_URL (a Sprint 10 step).
-  const hasBase = Boolean(process.env.NEXT_PUBLIC_SITE_URL?.trim());
+  // Relative URLs need the root layout's metadataBase, set only from a valid NEXT_PUBLIC_SITE_URL (a Sprint 10 step).
+  const hasBase = metadataBaseUrl() !== null;
   return {
     title: course.title,
     description,
