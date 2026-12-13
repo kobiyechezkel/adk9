@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { coursesCta, getNavItems, getPublishedContentFlags, primaryCta, siteConfig } from "@/config/site";
+import { coursesCta, getNavItems, primaryCta, siteConfig } from "@/config/site";
+import { getPublishedContentFlags } from "@/lib/content-flags";
 import { AccountLinks, GuestLinks } from "./account-links";
 import { Logo } from "./logo";
 import { NavMenu } from "./nav-menu";

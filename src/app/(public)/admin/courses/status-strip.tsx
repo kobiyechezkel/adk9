@@ -19,6 +19,8 @@ type Props = {
   publishWarning?: string | null;
   /** Replaces the published line, for items whose visibility depends on something else (a lesson in a draft course). */
   publishedLine?: string;
+  /** Replaces the archived line, for items with no purchases or progress to keep (articles). */
+  archivedLine?: string;
   /** A link at the foot of the strip, such as the course preview. */
   children?: ReactNode;
 };
@@ -44,7 +46,7 @@ export function StatusDot({ status }: { status: ContentStatus }) {
  * table. Archiving (and publishing with a warning) asks for confirmation in an inline panel.
  * Locked buttons use aria-disabled, not disabled, so they stay in the tab order and read out their reason.
  */
-export function StatusStrip({ status, noun, setStatus, dirty, publishBlocked, publishWarning, publishedLine, children }: Props) {
+export function StatusStrip({ status, noun, setStatus, dirty, publishBlocked, publishWarning, publishedLine, archivedLine, children }: Props) {
   const id = useId();
   const [confirm, setConfirm] = useState<{ to: ContentStatus; text: string; label: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +118,11 @@ export function StatusStrip({ status, noun, setStatus, dirty, publishBlocked, pu
           {STATUS_LABEL[status]}
         </p>
         <p className="mt-1.5 leading-relaxed text-muted">
-          {status === "published" && publishedLine ? publishedLine : `${noun} ${META[status]}`}
+          {status === "published" && publishedLine
+            ? publishedLine
+            : status === "archived" && archivedLine
+              ? archivedLine
+              : `${noun} ${META[status]}`}
         </p>
       </div>
 

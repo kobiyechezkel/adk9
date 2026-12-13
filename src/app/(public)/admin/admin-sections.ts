@@ -6,5 +6,5 @@ export const adminSections: AdminSection[] = [
   { href: "/admin/courses", label: "קורסים", hint: "יצירה, עריכה ופרסום של קורסים ושיעורים" },
   { href: "/admin/students", label: "תלמידים", soon: "כאן יופיעו התלמידים, הקורסים שפתוחים להם וההתקדמות שלהם." },
   { href: "/admin/orders", label: "רכישות", soon: "כאן יופיעו הרכישות, הסכומים והמסמכים שנשלחו ללקוחות." },
-  { href: "/admin/articles", label: "מאמרים", soon: "כאן תוכל לכתוב מאמרים, לשמור טיוטה ולפרסם." },
+  { href: "/admin/articles", label: "מאמרים", hint: "כתיבה, עריכה ופרסום של מאמרים" },
 ];

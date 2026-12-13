@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { articleSummary, canTransition, formatPrice, isValidSlug, parseShekelsToAgorot, SUMMARY_LENGTH, toParagraphs } from "./content";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { articleSummary, canTransition, coverUrl, formatDate, formatPrice, isValidSlug, parseShekelsToAgorot, SUMMARY_LENGTH, toParagraphs } from "./content";
 
 describe("isValidSlug", () => {
   it("accepts lowercase Latin, digits and single hyphens", () => {
@@ -83,5 +83,22 @@ describe("canTransition", () => {
     expect(canTransition("archived", "draft")).toBe(true);
     expect(canTransition("archived", "published")).toBe(false);
     expect(canTransition("draft", "draft")).toBe(false);
+  });
+});
+
+describe("formatDate", () => {
+  it("uses Israel time: 23:30 UTC is already the next day", () => {
+    expect(formatDate("2026-12-13T23:30:00Z")).toBe("14 בדצמבר 2026");
+  });
+});
+
+describe("coverUrl", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("builds the public bucket address, or null without Supabase", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co/");
+    expect(coverUrl("articles/a/b.jpg")).toBe("https://x.supabase.co/storage/v1/object/public/article-images/articles/a/b.jpg");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    expect(coverUrl("articles/a/b.jpg")).toBeNull();
   });
 });
