@@ -7,16 +7,6 @@
 
 export type StudentStory = { id: string; name: string; dogName: string; quote: string };
 
-export type CourseNotice = {
-  /** Tier 1: the problem hook, in the owner's words. */
-  hook: string;
-  /** Tier 2: the course name. */
-  name: string;
-  /** Tier 3: what you get. */
-  body: string;
-  href: string;
-};
-
 export const homeContent = {
   hero: {
     titleStart: "הכלב שלך לא מקשיב? בוא נעשה",
@@ -76,19 +66,6 @@ export const homeContent = {
     body: "לא בטוח מה מתאים לכלב שלך? תתחיל מבדיקת התאמה, או תציץ בקורסים ותבחר בעצמך.",
   },
 } as const;
-
-/**
- * Published courses shown on the home page. Only the puppy course is a confirmed
- * product line so far. TODO(S4): load published courses from the DB.
- */
-export const homeCourses: CourseNotice[] = [
-  {
-    hook: "גור חדש בבית?",
-    name: "קורס גורים",
-    body: "טקסט זמני: מה לומדים, כמה שיעורים יש ולמי הקורס מתאים.",
-    href: "/courses/puppy-training",
-  },
-];
 
 /**
  * Approved stories only (docs/decisions.md #7). Empty until Kobi approves, so

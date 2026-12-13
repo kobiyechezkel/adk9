@@ -1,6 +1,6 @@
 import "server-only";
 import { refresh, updateTag } from "next/cache";
-import { isValidSlug } from "@/lib/content";
+import { AUDIENCE_MAX, isValidSlug } from "@/lib/content";
 import { readField } from "@/lib/auth/validate";
 
 /** Helpers shared by the course, lesson and (Sprint 4 d) article admin actions. */
@@ -26,13 +26,16 @@ export function readTitleSlug(formData: FormData) {
 
 /**
  * Maps a database error to a field error. Postgres names the constraint in the message:
- * <table>_slug_key / lessons_course_id_slug_key (unique), <table>_slug_format, courses_published_needs_price.
+ * <table>_slug_key / lessons_course_id_slug_key (unique), <table>_slug_format, courses_published_needs_price,
+ * courses_published_needs_audience, courses_audience_length.
  */
 export function dbFieldErrors(error: { message: string }): Record<string, string> | null {
   const m = error.message;
   if (/slug_key/.test(m)) return { slug: "הכתובת הזו כבר בשימוש. צריך לבחור אחרת." };
   if (/slug_format/.test(m)) return { slug: "רק אותיות באנגלית, ספרות ומקפים, למשל puppy-training." };
   if (/courses_published_needs_price/.test(m)) return { price: "קורס מפורסם צריך מחיר." };
+  if (/courses_published_needs_audience/.test(m)) return { audience: "קורס מפורסם צריך שורה שאומרת למי הוא מתאים." };
+  if (/courses_audience_length/.test(m)) return { audience: `עד ${AUDIENCE_MAX} תווים.` };
   return null;
 }
 

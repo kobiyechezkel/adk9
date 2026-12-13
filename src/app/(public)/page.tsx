@@ -4,7 +4,9 @@ import { HERO_TABS_ID } from "@/components/sticky-doors";
 import Image from "next/image";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { Container } from "@/components/ui/layout";
-import { approvedStories, homeContent as c, homeCourses, type CourseNotice } from "@/content/home";
+import { CourseList, IncludedBox, courseFacts } from "@/components/course-notice";
+import { approvedStories, homeContent as c } from "@/content/home";
+import { getPublishedCourses } from "@/lib/catalog";
 
 /**
  * Shortcut to "הלמידה שלי" for a returning, signed-in student.
@@ -17,30 +19,20 @@ function ReturningStudentShortcut() {
 const display = "font-display leading-[0.92] text-balance";
 const sectionHeading = `${display} text-[clamp(2.75rem,1.9rem+3vw,4.5rem)]`;
 
-function CourseRow({ course }: { course: CourseNotice }) {
-  return (
-    <li className="grid gap-x-8 gap-y-2 border-t-2 border-foreground py-6 sm:grid-cols-[minmax(0,14rem)_1fr] sm:py-8">
-      <p className={`${display} text-hook text-brand`}>{course.hook}</p>
-      <div>
-        <h3 className={`${display} text-title`}>{course.name}</h3>
-        <p className="mt-2 max-w-[56ch] text-lg text-muted">{course.body}</p>
-        <div className="mt-4">
-          <ArrowLink href={course.href}>{`לפרטי ${course.name}`}</ArrowLink>
-        </div>
-      </div>
-    </li>
-  );
-}
-
-export default function Home() {
-  const puppy = homeCourses[0];
+export default async function Home() {
+  // The home page must load even when the catalog read fails; it then shows no courses until the next revalidation (15 min).
+  const courses = await getPublishedCourses().catch((error: unknown) => {
+    console.error(error);
+    return [];
+  });
+  const first = courses[0];
 
   return (
     <>
       <ReturningStudentShortcut />
       <PinOnScroll />
 
-      {/* The board: Kobi's notice, the free-trial half-sheet and the puppy course. */}
+      {/* The board: Kobi's notice, the free-trial half-sheet and the first published course. */}
       <section aria-labelledby="hero-title" className="on-wall">
         <Container className="grid items-start gap-x-10 gap-y-12 pt-5 pb-16 sm:pt-8 lg:grid-cols-12 lg:pt-10 lg:pb-20">
           <Sheet className="px-4 pt-4 sm:px-6 sm:pt-6 lg:col-span-7 lg:px-8 lg:pt-8">
@@ -88,17 +80,19 @@ export default function Home() {
               </div>
             </Sheet>
 
-            {/* The puppy notice hangs below the free-trial sheet; the hero sheet is height-capped so its tabs stay in the first viewport. */}
-            {puppy && (
+            {/* The first published course hangs below the free-trial sheet (decisions.md #27); the hero sheet is height-capped so its tabs stay in the first viewport. */}
+            {first && (
               <Sheet pin tilt={-0.8} className="overflow-hidden lg:ms-10">
-                <div className="border-b-2 border-foreground bg-surface px-6 py-3">
-                  <p className={`${display} text-hook text-brand`}>{puppy.hook}</p>
-                </div>
+                {first.audience && (
+                  <div className="border-b-2 border-foreground bg-surface px-6 py-3">
+                    <p className={`${display} text-hook text-brand`}>{first.audience}</p>
+                  </div>
+                )}
                 <div className="p-6">
-                  <p className={`${display} text-title`}>{puppy.name}</p>
-                  <p className="mt-2 text-lg leading-relaxed text-muted">{puppy.body}</p>
+                  <p className={`${display} text-title`}>{first.title}</p>
+                  <p className="mt-2 text-lg font-bold tabular-nums">{courseFacts(first.price_agorot, first.lessonCount)}</p>
                   <div className="mt-4">
-                    <ArrowLink href={puppy.href}>{`לפרטי ${puppy.name}`}</ArrowLink>
+                    <ArrowLink href={`/courses/${first.slug}`}>{`לפרטי ${first.title}`}</ArrowLink>
                   </div>
                 </div>
               </Sheet>
@@ -170,34 +164,11 @@ export default function Home() {
               <h2 id="courses-title" className={sectionHeading}>
                 {c.courses.title}
               </h2>
-              <ArrowLink href="/courses">{c.courses.allLabel}</ArrowLink>
+              {courses.length > 0 && <ArrowLink href="/courses">{c.courses.allLabel}</ArrowLink>}
             </div>
-            <ul className="mt-8 border-b-2 border-foreground">
-              {homeCourses.map((course) => (
-                <CourseRow key={course.href} course={course} />
-              ))}
-            </ul>
+            <CourseList courses={courses} className="mt-8" />
           </div>
-          <div className="self-start border-2 border-foreground p-6 sm:p-8 lg:col-span-4 lg:col-start-9 lg:mt-24">
-            <h3 className={`${display} text-title`}>{c.courses.includedTitle}</h3>
-            <ul className="mt-4 divide-y divide-line">
-              {c.courses.included.map((item) => (
-                <li key={item} className="flex items-start gap-3 py-3 text-lg">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 size-6 shrink-0 text-foreground">
-                    <path
-                      d="M5 12.5l4.5 4.5L19 7"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <IncludedBox className="lg:col-span-4 lg:col-start-9 lg:mt-24" />
         </Container>
       </section>
 

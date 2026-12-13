@@ -212,7 +212,7 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     if (promoted.error) throw promoted.error;
 
     course.published = await insertOne("courses", {
-      slug: `rls-cat-${run}-pub`, title: "RLS catalog test", status: "published", price_agorot: 100,
+      slug: `rls-cat-${run}-pub`, title: "RLS catalog test", status: "published", price_agorot: 100, audience: "RLS test",
     });
     course.draft = await insertOne("courses", { slug: `rls-cat-${run}-draft`, title: "RLS draft" });
     course.archived = await insertOne("courses", {
@@ -405,10 +405,23 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
   });
 
   it("publishing a course without a price fails", async () => {
-    const id = await insertOne("courses", { slug: `rls-cat-${run}-noprice`, title: "No price" });
+    const id = await insertOne("courses", { slug: `rls-cat-${run}-noprice`, title: "No price", audience: "RLS test" });
     extraCourses.push(id);
     const { error } = await clients.admin.from("courses").update({ status: "published" }).eq("id", id);
     expect(error?.message).toContain("courses_published_needs_price");
+  });
+
+  it("publishing a course without an audience line fails, and the line is capped at 60", async () => {
+    const id = await insertOne("courses", { slug: `rls-cat-${run}-noaud`, title: "No audience", price_agorot: 100 });
+    extraCourses.push(id);
+    const publish = await clients.admin.from("courses").update({ status: "published" }).eq("id", id);
+    expect(publish.error?.message).toContain("courses_published_needs_audience");
+    // Blank by JavaScript trim() standards (tab, line break, no-break space) is blank to the database too.
+    await clients.admin.from("courses").update({ audience: "\t\n\u00a0" }).eq("id", id);
+    const blank = await clients.admin.from("courses").update({ status: "published" }).eq("id", id);
+    expect(blank.error?.message).toContain("courses_published_needs_audience");
+    const long = await clients.admin.from("courses").update({ audience: "א".repeat(61) }).eq("id", id);
+    expect(long.error?.message).toContain("courses_audience_length");
   });
 
   it("a bad slug fails on each catalog table", async () => {

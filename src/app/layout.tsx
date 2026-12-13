@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Assistant, Karantina } from "next/font/google";
 import "./globals.css";
+import { metadataBaseUrl } from "@/lib/site-url";
 
 const assistant = Assistant({
   variable: "--font-assistant",
@@ -14,7 +15,11 @@ const karantina = Karantina({
   subsets: ["hebrew", "latin"],
 });
 
+// Canonical and Open Graph URLs. Unset (today), they are left out; set on Netlify at launch (Sprint 10).
+const metadataBase = metadataBaseUrl();
+
 export const metadata: Metadata = {
+  ...(metadataBase && { metadataBase }),
   title: {
     default: "אלפא דוג",
     template: "%s | אלפא דוג",

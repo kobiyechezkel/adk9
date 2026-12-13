@@ -17,6 +17,7 @@ describe("isValidSlug", () => {
 describe("formatPrice", () => {
   it("formats agorot as shekels", () => {
     expect(formatPrice(14900)).toContain("149");
+    expect(formatPrice(14900)).not.toContain(".");
     expect(formatPrice(14900)).toContain("₪");
     expect(formatPrice(14950)).toContain("149.5");
   });

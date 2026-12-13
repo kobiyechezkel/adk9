@@ -222,7 +222,7 @@ Bold underlined text (2px decoration, 0.2em offset) with a small chevron pointin
 - **Paper-section box:** a 2px ink border with no shadow and no tape, for content set directly on paper (for example, "what each course includes").
 
 ### Course Notice
-A fixed three-tier notice: problem hook, course name, then what you get. As a row on paper, it uses the hook-and-content grid between 2px ink rules. As a sheet on the wall, the hook sits in a paper-shade band under a 2px ink rule, printed in logo red Karantina at 2.25rem.
+A fixed three-tier notice: problem hook, course name, then what you get. As a row on paper, it uses the hook-and-content grid between 2px ink rules. As a sheet on the wall, the hook sits in a paper-shade band under a 2px ink rule, printed in logo red Karantina at 2.25rem. From the database, the hook tier is the course's audience line, written as the owner's problem („גור חדש בבית?”), never a category tag; the third tier is the bold price · lesson-count line (decisions.md #27). Whole-shekel prices print without decimals („349 ₪”).
 
 ### Navigation
 - **On the wall:** white links at 600 weight with 8px x 12px padding. Hover adds a 10% white wash. The menu button is 44px.
@@ -276,7 +276,14 @@ Courses and lessons are edited on Area Pages. Every new part reuses the Video Pa
 - **Area band** (Orel, 2026-12-13): a second job on the same page gets its own full-width zone, paper shade under a 2px ink rule (`AreaBand`). The course editor uses it for "השיעורים בקורס", so the course details and the lessons never read as one form.
 - **Add, on demand:** "new course" and "new lesson" are one secondary button with a plus icon ("קורס חדש", "הוספת שיעור"). It opens the form inline (a course asks for title and address, a lesson only for its title; its address is automatic, decisions.md #25), in a 2px ink box on paper. The first field takes focus, and Escape or "ביטול" closes the form and returns focus to the button.
 - **Files panel** (lesson editor): a Karantina heading, then a paper-section box like the Video Panel under it. Inside: the rule line, then ruled rows with the file name (in `<bdi>`), type · size, and "פתיחה" / "הסרה" text buttons, then the upload as a secondary button, hidden at two files. Remove confirms inline, focusing the question rather than the destructive button.
-- **Preview banner** (`/admin/courses/[id]/preview`): a paper-shade band with a 2px ink rule under it. It holds a bold "תצוגה מקדימה." and one line on what guests see, with a "חזרה לעריכה" arrow link. Under it, `CourseView` is the plain course body. Its public styling is designed in checkpoint (c).
+- **Preview banner** (`/admin/courses/[id]/preview`): a paper-shade band with a 2px ink rule under it. It holds a bold "תצוגה מקדימה." and one line on what guests see, with a "חזרה לעריכה" arrow link. Under it, `CourseView` renders exactly as on the public course page (see "Public catalog").
+
+### Public catalog (Sprint 4, checkpoint c)
+An extension of the notice board; no new tokens.
+- **`/courses`:** paper section, Karantina title and one muted line, Course Notice rows (7 columns) and the 2px ink "בכל קורס" box (4 columns from column 9), as in the home courses section. Empty state: one muted line between 2px ink rules.
+- **Course page** (`CourseView`, `/courses/[courseSlug]`): a wall band holding the course as one taped sheet (7 columns): the hook band, a Karantina title, the bold price · lesson-count line, the description in Assistant at 62ch, then a perforated fringe with the trial and purchase pair. Beside it, the "בכל קורס" checklist on a half-sheet tilted 1deg (5 columns). Below on paper, "השיעורים בקורס" as numbered rows between 2px ink rules with hairlines between rows, then a "לכל הקורסים" arrow link.
+- **Placeholder tabs:** until trial (Sprint 6) and purchase (Sprint 7) are live, the pair prints at full tab size in paper shade with muted bold labels, no logo red (logo red means "press here"), and not focusable, with a muted note above the perforation.
+- **Home:** the hero course notice shows the first published course and is hidden when none is published; the "לכל הקורסים" link next to the courses section hides while the list is empty.
 
 ## Do's and Don'ts
 
