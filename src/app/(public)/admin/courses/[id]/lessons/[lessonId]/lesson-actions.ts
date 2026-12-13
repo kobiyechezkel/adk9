@@ -19,7 +19,7 @@ const UPLOAD_FAILED: Fail = { ok: false, message: "לא ניתן להעלות א
 // The text is written first, so a title or address that fails afterwards leaves the text saved: say exactly that.
 const TEXT_ONLY_SAVED = "טקסט השיעור נשמר, אבל הכותרת והכתובת לא. אפשר לתקן ולשמור שוב.";
 const SAVED_ELSEWHERE =
-  "השיעור נשמר בינתיים ממקום אחר (טאב או מכשיר נוסף), ולכן השינויים כאן לא נשמרו. כדאי להעתיק את הטקסט, לרענן את הדף ולהדביק אותו מחדש.";
+  "טקסט השיעור השתנה מאז שהדף נטען (בטאב או מכשיר אחר, או בשמירה קודמת שנקטעה), ולכן השינויים כאן לא נשמרו. כדאי להעתיק את הטקסט, לרענן את הדף ולהדביק אותו מחדש.";
 
 /**
  * The lesson editor form: the text on the private `lesson_bodies` row, then title and slug on `lessons`.
@@ -184,7 +184,11 @@ export async function recordLessonFile(lessonId: string, path: string, fileName:
   return { ok: true };
 }
 
-/** Removes the stored object, then the row. Lesson files are material, not purchase history. */
+/**
+ * Removes the row, then the stored object. Lesson files are material, not purchase history.
+ * Row first, so a failure in between never leaves a listed file whose bytes are gone (a broken download for
+ * students); at worst it leaves an unlisted object, admin-only, for the orphan cleanup in the design.
+ */
 export async function removeLessonFile(fileId: string): Promise<Ok | Fail> {
   if (!(await isAdmin())) return NOT_ALLOWED;
   if (!UUID.test(fileId)) return FILE_NOT_FOUND;
@@ -192,17 +196,14 @@ export async function removeLessonFile(fileId: string): Promise<Ok | Fail> {
   const { data: file } = await supabase.from("lesson_files").select("storage_path").eq("id", fileId).maybeSingle();
   if (!file) return FILE_NOT_FOUND;
 
-  // An empty result means the object is already gone; the row is removed anyway so it can't point at nothing.
-  const { error: storageError } = await supabase.storage.from(BUCKET).remove([file.storage_path]);
-  if (storageError) {
-    logError("removeLessonFile.storage", fileId, storageError);
-    return { ok: false, message: "לא ניתן להסיר את הקובץ כעת" };
-  }
   const { error } = await supabase.from("lesson_files").delete().eq("id", fileId);
   if (error) {
     logError("removeLessonFile", fileId, error);
     return { ok: false, message: "לא ניתן להסיר את הקובץ כעת" };
   }
+  // The file is already off the lesson; a failure here only leaves an unlisted object behind.
+  const { error: storageError } = await supabase.storage.from(BUCKET).remove([file.storage_path]);
+  if (storageError) logError("removeLessonFile.storage", fileId, storageError);
   refresh();
   return { ok: true };
 }

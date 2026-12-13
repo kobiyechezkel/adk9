@@ -75,7 +75,7 @@ describe("updateLesson", () => {
   ])("stops before writing anything when it meets %s", async (_, result, bodyVersion) => {
     db.queue("lesson_bodies", result);
     const r = await updateLesson(LESSON, { ok: false }, form({ title: "ישיבה", slug: "sit", body: "ישן", bodyVersion }));
-    expect(r).toEqual({ ok: false, message: expect.stringContaining("ממקום אחר"), values: { title: "ישיבה", slug: "sit", body: "ישן", bodyVersion } });
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("השתנה מאז שהדף נטען"), values: { title: "ישיבה", slug: "sit", body: "ישן", bodyVersion } });
     expect(db.writes("lessons", "update")).toEqual([]);
     expect(updateTag).not.toHaveBeenCalled();
   });
@@ -174,17 +174,22 @@ describe("recordLessonFile", () => {
 });
 
 describe("removeLessonFile", () => {
-  it("removes the object, then the row", async () => {
+  it("removes the row, then the object", async () => {
     db.queue("lesson_files", { data: { storage_path: PATH } }, {});
     expect(await removeLessonFile(FILE_ID)).toEqual({ ok: true });
-    expect(db.storageCalls).toEqual([["remove", [[PATH]]]]);
     expect(db.calls.at(-1)?.ops.map(([op]) => op)).toEqual(["delete", "eq"]);
+    expect(db.storageCalls).toEqual([["remove", [[PATH]]]]);
   });
 
-  it("keeps the row when Storage fails", async () => {
-    db.queue("lesson_files", { data: { storage_path: PATH } });
-    db.storage.remove = { error: { message: "down" } };
+  it("keeps the object, and the file listed, when the row can't be removed", async () => {
+    db.queue("lesson_files", { data: { storage_path: PATH } }, { error: { message: "down" } });
     expect((await removeLessonFile(FILE_ID)).ok).toBe(false);
-    expect(db.writes("lesson_files", "delete")).toEqual([]);
+    expect(db.storageCalls).toEqual([]);
+  });
+
+  it("still reports success when only the object removal fails (an unlisted leftover)", async () => {
+    db.queue("lesson_files", { data: { storage_path: PATH } }, {});
+    db.storage.remove = { error: { message: "down" } };
+    expect(await removeLessonFile(FILE_ID)).toEqual({ ok: true });
   });
 });
