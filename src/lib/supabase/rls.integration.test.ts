@@ -185,6 +185,8 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
   const article = {} as Record<"published" | "draft", string>;
   const lessonFilePath = `lessons/rls-${run}/notes.pdf`;
   const coverPath = `articles/rls-${run}/cover.png`;
+  const pendingVideo = randomUUID();
+  const readyVideo = randomUUID();
   const extraArticles: string[] = [];
   const extraCourses: string[] = [];
   const uploaded: string[] = [];
@@ -233,13 +235,29 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
         lesson_id: lesson.published, storage_path: lessonFilePath, file_name: "notes.pdf",
         mime_type: "application/pdf", size_bytes: 5,
       }),
-      service.from("videos").insert({ id: randomUUID(), lesson_id: lesson.published, upload_id: `rls-cat-${run}` }),
-      service.from("entitlements").insert([
-        { user_id: ids.a, kind: "trial", course_id: course.published },
-        { user_id: ids.b, kind: "purchase", course_id: course.published },
+      service.from("lesson_bodies").insert([
+        { lesson_id: lesson.draftInPublished, body: "Draft lesson text" },
+        { lesson_id: lesson.publishedInDraft, body: "Draft course text" },
       ]),
+      service.from("videos").insert({ id: readyVideo, lesson_id: lesson.published, upload_id: `rls-cat-${run}-ready` }),
+      // Student a: access to the published course (and to the draft course, which must still stay closed).
+      // Student b: access to the published course that has already ended.
+      service.from("entitlements").insert([
+        { user_id: ids.a, kind: "purchase", course_id: course.published },
+        { user_id: ids.a, kind: "purchase", course_id: course.draft },
+        { user_id: ids.b, kind: "purchase", course_id: course.published, starts_at: "2025-01-01T00:00:00Z", ends_at: "2025-02-01T00:00:00Z" },
+      ], { defaultToNull: false }),
     ]);
     for (const { error } of privateRows) if (error) throw error;
+    // The ready video becomes the lesson's current video; the pending one stays an older attempt.
+    const ready = await service.rpc("apply_video_status", {
+      p_video_id: readyVideo, p_status: "ready", p_asset_id: `rls-asset-${run}`, p_playback_id: `rls-pb-${run}`,
+      p_duration_s: 10, p_error: null as never,
+    });
+    if (ready.error) throw ready.error;
+    // Inserted after the promotion: a newer pending upload would have held it back.
+    const pending = await service.from("videos").insert({ id: pendingVideo, lesson_id: lesson.published, upload_id: `rls-cat-${run}` });
+    if (pending.error) throw pending.error;
 
     article.published = await insertOne("articles", {
       slug: `rls-art-${run}-pub`, title: "RLS article", status: "published", cover_path: coverPath, cover_alt: "test",
@@ -277,6 +295,7 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     const lessons = Object.values(lesson);
     await step(service.from("lesson_files").delete().in("lesson_id", lessons));
     await step(service.from("lesson_bodies").delete().in("lesson_id", lessons));
+    await step(service.from("lessons").update({ current_video_id: null }).in("id", lessons));
     await step(service.from("videos").delete().in("lesson_id", lessons));
     await step(service.from("lessons").delete().in("course_id", Object.values(course)));
     await step(service.from("courses").delete().in("id", [...Object.values(course), ...extraCourses]));
@@ -302,15 +321,75 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     }
   });
 
-  it("nobody but admin reads lesson_bodies, lesson_files or videos", async () => {
+  it("guest and a student whose access ended read no lesson_bodies, lesson_files or videos", async () => {
     for (const table of ["lesson_bodies", "lesson_files", "videos"] as const) {
       const g = await guest.from(table).select("lesson_id");
       expect(g.error?.code, `guest ${table}`).toBe(PERMISSION_DENIED);
-      for (const who of ["a", "b"] as const) {
-        const s = await clients[who].from(table).select("lesson_id").eq("lesson_id", lesson.published);
-        expect(s.error, `${who} ${table}`).toBeNull();
-        expect(s.data, `${who} ${table}`).toEqual([]);
-      }
+      const s = await clients.b.from(table).select("lesson_id").in("lesson_id", Object.values(lesson));
+      expect(s.error, `b ${table}`).toBeNull();
+      expect(s.data, `b ${table}`).toEqual([]);
+    }
+  });
+
+  it("a student with access reads the published lesson's text, files and current video only", async () => {
+    const bodies = await clients.a.from("lesson_bodies").select("lesson_id, body").in("lesson_id", Object.values(lesson));
+    expect(bodies.error).toBeNull();
+    // Not the draft lesson of the published course, not the published lesson of the draft course.
+    expect(bodies.data).toEqual([{ lesson_id: lesson.published, body: "Private lesson text" }]);
+
+    const files = await clients.a.from("lesson_files").select("file_name").in("lesson_id", Object.values(lesson));
+    expect(files.data).toEqual([{ file_name: "notes.pdf" }]);
+
+    // The ready current video, never the older pending attempt.
+    const videos = await clients.a.from("videos").select("id, playback_id").in("lesson_id", Object.values(lesson));
+    expect(videos.data).toEqual([{ id: readyVideo, playback_id: `rls-pb-${run}` }]);
+
+    // /learn reads the video through the lesson's pointer: one row for the student and for the admin,
+    // who also sees the older pending attempt in videos itself.
+    for (const who of ["a", "admin"] as const) {
+      const current = await clients[who]
+        .from("lessons")
+        .select("current:videos!lessons_current_video_id_fkey(playback_id)")
+        .eq("id", lesson.published)
+        .maybeSingle();
+      expect(current.error, who).toBeNull();
+      expect(current.data, who).toEqual({ current: { playback_id: `rls-pb-${run}` } });
+    }
+  });
+
+  it("access follows starts_at and ends_at; a trial, a subscription or a null course_id opens no whole course", async () => {
+    const rows = await service
+      .from("entitlements")
+      .insert([
+        { user_id: ids.b, kind: "purchase", course_id: course.published, starts_at: "2099-01-01T00:00:00Z" },
+        { user_id: ids.b, kind: "trial", course_id: course.published },
+        { user_id: ids.b, kind: "subscription", course_id: course.published },
+        { user_id: ids.b, kind: "purchase", course_id: null },
+      ], { defaultToNull: false })
+      .select("id");
+    if (rows.error) throw rows.error;
+    try {
+      const closedYet = await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published);
+      expect(closedYet.data).toEqual([]);
+
+      // Fixed timestamps on both sides, so the test doesn't depend on the local clock matching the database's.
+      const live = await service
+        .from("entitlements")
+        .insert({ user_id: ids.b, kind: "purchase", course_id: course.published, starts_at: "2025-03-01T00:00:00Z", ends_at: "2099-01-01T00:00:00Z" })
+        .select("id")
+        .single();
+      if (live.error) throw live.error;
+      rows.data.push(live.data);
+      const open = await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published);
+      expect(open.data).toEqual([{ lesson_id: lesson.published }]);
+
+      // Revoking moves ends_at into the past; the row stays.
+      const revoke = await service.from("entitlements").update({ ends_at: "2025-04-01T00:00:00Z" }).eq("id", live.data.id);
+      if (revoke.error) throw revoke.error;
+      const closed = await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published);
+      expect(closed.data).toEqual([]);
+    } finally {
+      await service.from("entitlements").delete().in("id", rows.data.map((r) => r.id));
     }
   });
 
@@ -467,11 +546,19 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     expect(res.status).toBe(200);
   });
 
-  it("a student can't read or upload lesson files", async () => {
-    const file = await clients.a.storage.from("lesson-files").download(lessonFilePath);
-    expect(file.error).not.toBeNull();
-    const upload = await clients.a.storage.from("lesson-files").createSignedUploadUrl(`lessons/rls-${run}/hack.pdf`);
-    expect(upload.error).not.toBeNull();
+  it("a student with access can sign a lesson file's URL, one without can't, and neither can upload", async () => {
+    const signed = await clients.a.storage.from("lesson-files").createSignedUrl(lessonFilePath, 60);
+    expect(signed.error).toBeNull();
+    expect((await fetch(signed.data!.signedUrl)).status).toBe(200);
+
+    const denied = await clients.b.storage.from("lesson-files").createSignedUrl(lessonFilePath, 60);
+    expect(denied.error).not.toBeNull();
+    expect((await clients.b.storage.from("lesson-files").download(lessonFilePath)).error).not.toBeNull();
+
+    for (const who of ["a", "b"] as const) {
+      const upload = await clients[who].storage.from("lesson-files").createSignedUploadUrl(`lessons/rls-${run}/hack.pdf`);
+      expect(upload.error, who).not.toBeNull();
+    }
   });
 
   it("admin uploads through a signed URL, reads its info and removes it", async () => {
