@@ -24,7 +24,7 @@ export default function Page({ params }: { params: Params }) {
 
 async function LearnLesson({ params }: { params: Params }) {
   const { courseSlug, lessonSlug } = await params;
-  await requireUser(`/learn/${encodeURIComponent(courseSlug)}/${encodeURIComponent(lessonSlug)}`);
+  const user = await requireUser(`/learn/${encodeURIComponent(courseSlug)}/${encodeURIComponent(lessonSlug)}`);
   if (!isValidSlug(courseSlug) || !isValidSlug(lessonSlug)) notFound();
   const course = await courseWithLessons(courseSlug);
   // Looked up inside its own course, so a lesson slug from another course is not found.
@@ -35,7 +35,7 @@ async function LearnLesson({ params }: { params: Params }) {
   const back = <ArrowLink href={`/learn/${course.slug}`}>{course.title}</ArrowLink>;
   // Checked before any private read: without access nothing private is fetched or signed.
   // The no-access page is titled with the course, so its back link goes to /learn rather than repeat the title.
-  if (!(await activeAccess()).has(course.id)) {
+  if (!(await activeAccess(user.id)).has(course.id)) {
     return <NoAccess title={course.title} slug={course.slug} lead={<ArrowLink href="/learn">הלמידה שלי</ArrowLink>} />;
   }
 

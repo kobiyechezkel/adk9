@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/content";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { GrantForm, RevokeButton } from "./access-forms";
-import { userEmails } from "./students";
+import { loadGrants, userEmails } from "./students";
 
 export const metadata: Metadata = { title: "תלמידים | ניהול", robots: { index: false } };
 
@@ -32,20 +32,15 @@ async function Students() {
 async function loadStudents() {
   // Courses and entitlements through the admin's own session (admin RLS); emails need the service role.
   const supabase = await createSupabaseServerClient();
+  const now = Date.now();
   const [courses, grants, emails] = await Promise.all([
     supabase.from("courses").select("id, title, status").neq("status", "archived").order("sort_order"),
-    supabase
-      .from("entitlements")
-      .select("id, user_id, course_id, kind, starts_at, ends_at, course:courses!entitlements_course_id_fkey(title)")
-      .order("created_at", { ascending: false })
-      .limit(200),
+    loadGrants(supabase, new Date(now).toISOString()),
     userEmails(createSupabaseAdminClient()),
   ]);
   if (courses.error) throw new Error(`students: courses read failed: ${courses.error.message}`);
-  if (grants.error) throw new Error(`students: entitlements read failed: ${grants.error.message}`);
 
-  const now = Date.now();
-  const rows = grants.data.map((g) => ({
+  const rows = grants.map((g) => ({
     ...g,
     email: emails.get(g.user_id) ?? "(משתמש שנמחק)",
     active: Date.parse(g.starts_at) <= now && (g.ends_at === null || Date.parse(g.ends_at) > now),

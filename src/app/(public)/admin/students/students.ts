@@ -32,6 +32,30 @@ export async function userEmails(service: SupabaseClient<Database>): Promise<Map
   }
 }
 
+const ENDED_SHOWN = 200;
+
+/** Every grant that has not ended, so each one can be found and revoked, then the newest ended ones as history. */
+export async function loadGrants(supabase: SupabaseClient<Database>, now: string) {
+  const grants = () =>
+    supabase
+      .from("entitlements")
+      .select("id, user_id, course_id, kind, starts_at, ends_at, course:courses!entitlements_course_id_fkey(title)")
+      .order("created_at", { ascending: false })
+      .order("id");
+
+  const open = [];
+  // The API returns at most 1000 rows a request.
+  for (let from = 0; ; from += PER_PAGE) {
+    const { data, error } = await grants().or(`ends_at.is.null,ends_at.gt.${now}`).range(from, from + PER_PAGE - 1);
+    if (error) throw new Error(`students: entitlements read failed: ${error.message}`);
+    open.push(...data);
+    if (data.length < PER_PAGE) break;
+  }
+  const ended = await grants().lte("ends_at", now).limit(ENDED_SHOWN);
+  if (ended.error) throw new Error(`students: ended entitlements read failed: ${ended.error.message}`);
+  return [...open, ...ended.data];
+}
+
 export async function findUserIdByEmail(service: SupabaseClient<Database>, email: string): Promise<string | null> {
   for (const [id, e] of await userEmails(service)) if (e === email) return id;
   return null;

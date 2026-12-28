@@ -1,8 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { fakeSupabase } from "@/lib/test-utils/fake-supabase";
 
 vi.mock("server-only", () => ({}));
-const { mergeAccess } = await import("./learn");
+const db = fakeSupabase();
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => db.client }));
+const { activeAccess, mergeAccess } = await import("./learn");
+
+describe("activeAccess", () => {
+  it("asks for the user's own rows only, since an admin's session can read everyone's", async () => {
+    db.queue("entitlements", { data: [] });
+    await activeAccess("user-1");
+    expect(db.calls[0].ops).toContainEqual(["eq", ["user_id", "user-1"]]);
+  });
+});
 
 describe("mergeAccess", () => {
   it("keeps the latest end per course, lets no end win, and skips rows without a course", () => {

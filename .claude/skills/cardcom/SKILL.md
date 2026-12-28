@@ -98,7 +98,7 @@ Other result fields: `UIValues` (buyer email, name, phone), `TokenInfo` (only wi
 Needs `ApiPassword` and the key's "ביטול עסקה" permission. Kobi's key has "חיוב" and "ביטול"; "זיכוי כרטיס או אסימון" (credit not linked to a deal) is deliberately off.
 
 - **Transaction:** `POST .../api/v11/Transactions/RefundByTransactionId` with `ApiName`, `ApiPassword`, `TransactionId`, and either `CancelOnly: true` (full cancel, only until the deposit date) or `PartialSum` with `CancelOnly: false`. Send `AllowMultipleRefunds: true` on the first refund, or later partial refunds become impossible. Response: `ResponseCode`, `Description`, `NewTranzactionId`. This does not create a document.
-- **Document:** `POST .../api/v11/Documents/CancelDoc` with `ApiName`, `ApiPassword`, `DocumentNumber`, `DocumentType` (1 = tax invoice and receipt). It cancels the document and the linked deal, full amount only, and issues a credit document. `IsCancelEmailSend: true` means the credit document is not emailed.
+- **Document and deal together:** `POST .../api/v11/Documents/CancelDoc` with `ApiName`, `ApiPassword`, `DocumentNumber`, `DocumentType` (1 = tax invoice and receipt). It cancels the document and the linked deal, full amount only, and issues a credit document. `IsCancelEmailSend: true` means the credit document is not emailed. Use it **instead of** `RefundByTransactionId` for a full cancel, never after it: it would try to reverse the deal a second time.
 - After a successful refund, end only the entitlement created by that order (set `ends_at = now()`), and record the refund on the order.
 - Course policy: cancellation within 14 days if the course was not opened, minus 5%. That is a partial refund (95%) through `RefundByTransactionId` with `PartialSum`, plus a credit document. Confirm with Kobi and Cardcom how the document should be issued before building it.
 
@@ -118,7 +118,7 @@ Done in the Cardcom dashboard, not through the API: Settings > 4 > 5, `LPC5Studi
 - Never log `ApiPassword` or full request bodies that contain it.
 - Never use the real terminal's keys in Previews, Branches, tests or Postman experiments.
 - Never return non-200 for a duplicate report that was already processed: that causes 7 needless retries.
-- Never call `RefundByTransactionId` twice for the same refund: check the order's refund record first.
+- Never refund (`RefundByTransactionId` or `CancelDoc`) without first claiming the refund atomically in the database: insert a pending refund row with a unique refund-operation key, and call Cardcom only if the insert won. Checking for an existing record is not enough, since two requests can both find none. After a timeout or an unclear response, reconcile with Cardcom before sending again.
 
 ## Unverified (check before coding)
 

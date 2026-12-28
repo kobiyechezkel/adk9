@@ -23,7 +23,7 @@ export default function LearnPage() {
 async function Learn() {
   const user = await requireUser("/learn");
   const firstName = user.fullName?.split(/\s+/)[0];
-  const access = await activeAccess();
+  const access = await activeAccess(user.id);
 
   // Courses RLS returns published courses only, so a closed or archived course drops out here.
   const supabase = await createSupabaseServerClient();

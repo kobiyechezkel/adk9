@@ -17,7 +17,7 @@ const refresh = vi.fn();
 vi.mock("next/cache", () => ({ refresh }));
 
 const { grantAccess, revokeAccess } = await import("./actions");
-const { accessEnd } = await import("./students");
+const { accessEnd, loadGrants } = await import("./students");
 
 const COURSE = "22222222-2222-4222-8222-222222222222";
 const GRANT = "33333333-3333-4333-8333-333333333333";
@@ -74,6 +74,13 @@ describe("grantAccess", () => {
     expect(db.writes("entitlements", "insert")).toEqual([]);
   });
 
+  it("adds nothing when the check for existing access fails", async () => {
+    db.queue("courses", { data: { id: COURSE } });
+    db.queue("entitlements", { error: { message: "timeout" } });
+    expect((await grantAccess(EMPTY, valid())).ok).toBe(false);
+    expect(db.writes("entitlements", "insert")).toEqual([]);
+  });
+
   it("inserts a purchase for the found user, ending after the given months, with the admin as source", async () => {
     db.queue("courses", { data: { id: COURSE } });
     db.queue("entitlements", { data: null }, { error: null });
@@ -95,17 +102,45 @@ describe("grantAccess", () => {
 });
 
 describe("revokeAccess", () => {
-  it("ends an active grant now and keeps the row", async () => {
-    db.queue("entitlements", { data: [{ id: GRANT }] });
+  const purchase = { data: { user_id: "user-1", course_id: COURSE, kind: "purchase" } };
+  const filters = () => db.calls[1].ops.filter(([op]) => op === "eq").map(([, args]) => args);
+
+  it("ends every active purchase of that course for the student, and keeps the rows", async () => {
+    db.queue("entitlements", purchase, { data: [{ id: GRANT }, { id: "duplicate" }] });
     expect(await revokeAccess(GRANT)).toEqual({ ok: true });
+    expect(filters()).toEqual([["user_id", "user-1"], ["course_id", COURSE], ["kind", "purchase"]]);
     expect(db.writes("entitlements", "update")).toEqual([{ ends_at: expect.any(String) }]);
     expect(db.writes("entitlements", "delete")).toEqual([]);
   });
 
+  it("ends only the row itself when it is not a course purchase", async () => {
+    db.queue("entitlements", { data: { user_id: "user-1", course_id: null, kind: "subscription" } }, { data: [{ id: GRANT }] });
+    expect(await revokeAccess(GRANT)).toEqual({ ok: true });
+    expect(filters()).toEqual([["id", GRANT]]);
+  });
+
+  it("writes nothing when the grant is missing or cannot be read", async () => {
+    db.queue("entitlements", { data: null }, { error: { message: "down" } });
+    expect((await revokeAccess(GRANT)).ok).toBe(false);
+    expect((await revokeAccess(GRANT)).ok).toBe(false);
+    expect(db.writes("entitlements", "update")).toEqual([]);
+  });
+
   it("says so when the grant had already ended", async () => {
-    db.queue("entitlements", { data: [] });
+    db.queue("entitlements", purchase, { data: [] });
     expect((await revokeAccess(GRANT)).ok).toBe(false);
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadGrants", () => {
+  it("reads every page of open grants, then the ended ones", async () => {
+    const page = Array.from({ length: 1000 }, (_, i) => ({ id: `open-${i}` }));
+    db.queue("entitlements", { data: page }, { data: [{ id: "oldest-open" }] }, { data: [{ id: "ended" }] });
+    const rows = await loadGrants(db.client as never, "2026-12-28T00:00:00.000Z");
+    expect(rows).toHaveLength(1002);
+    expect(rows.slice(-2).map((r) => r.id)).toEqual(["oldest-open", "ended"]);
+    expect(db.calls.slice(0, 2).map((c) => c.ops.find(([op]) => op === "range")?.[1])).toEqual([[0, 999], [1000, 1999]]);
   });
 });
 

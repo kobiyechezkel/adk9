@@ -9,12 +9,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  */
 
 /** Course id → end of access (null = no end), for the signed-in user's entitlements that are active now. */
-export async function activeAccess(): Promise<Map<string, string | null>> {
+export async function activeAccess(userId: string): Promise<Map<string, string | null>> {
   const supabase = await createSupabaseServerClient();
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("entitlements")
     .select("course_id, ends_at")
+    .eq("user_id", userId) // RLS lets an admin read every student's rows
     .eq("kind", "purchase") // the RLS rule: only purchases open a whole course
     .not("course_id", "is", null)
     .lte("starts_at", now)

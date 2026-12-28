@@ -23,13 +23,13 @@ export default function Page({ params }: { params: Params }) {
 
 async function LearnCourse({ params }: { params: Params }) {
   const { courseSlug } = await params;
-  await requireUser(`/learn/${encodeURIComponent(courseSlug)}`);
+  const user = await requireUser(`/learn/${encodeURIComponent(courseSlug)}`);
   if (!isValidSlug(courseSlug)) notFound();
   const course = await courseWithLessons(courseSlug);
   if (!course) notFound();
 
   const back = <ArrowLink href="/learn">הלמידה שלי</ArrowLink>;
-  if (!(await activeAccess()).has(course.id)) return <NoAccess title={course.title} slug={course.slug} lead={back} />;
+  if (!(await activeAccess(user.id)).has(course.id)) return <NoAccess title={course.title} slug={course.slug} lead={back} />;
 
   return (
     <AreaPage title={course.title} lead={back}>
