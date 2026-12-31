@@ -130,6 +130,13 @@ Done in the Cardcom dashboard, not through the API: Settings > 4 > 5, `LPC5Studi
 - `GetLpResult` returned a paid result with a transaction id, the full amount and ILS, and `DocumentInfo.DocumentNumber` (1), so the Documents module works with `DocumentTypeToCreate: "TaxInvoiceAndReceipt"`. Swagger also confirms `DocumentTypeToCreate` and a required `WebHookUrl`.
 - The order became `paid` with no review flag, and a 24-month `purchase` entitlement was created.
 - Still unknown: decline codes (`DECLINE_CODES` is empty) and the webhook's method and fields.
+## Decline attempt and second payment (2026-12-31, test company)
+
+- A card number with a wrong check digit is refused in the browser by Cardcom's page ("מספר כרטיס שגוי"): no card-company call, no transaction, no webhook. The page stays open for another try.
+- `GetLpResult` on such a page (or any page not paid yet) returns `ResponseCode 5119` ("עסקה ממתינה או לא הושלמה") with no `TranzactionInfo`. It is not a decline code: our code treats it as unfinished, which is right. Never add it to `DECLINE_CODES`.
+- A wrong CVV (`000`) with the pre-filled card was approved. The test company approves invalid details, so it cannot produce decline codes: ask Cardcom for the list or learn it from a real decline on the real terminal. Until then a decline shows "not confirmed yet" with a link back to payment, and nothing opens.
+- The second payment passed end to end like the first: one webhook, `result: paid`, document number 2, 24-month access.
+- The redirect back to our result page carries Cardcom's own query parameters: `lowprofilecode`, `ResponseCode`, `ResponeCode` (Cardcom's typo), `Status`, `Operation`, `internalDealNumber`, `IssuerAuthCodeDescription`, `traceid` and the terminal number. Anyone can forge them; the site ignores them and asks `GetLpResult`.
 - `GetLpResult` mentions `IndicatorUrl`; `Create` uses `WebHookUrl`. Observed 2026-12-30: a `Create` whose `WebHookUrl` pointed at localhost failed with `ResponseCode 5170: Invalid IndicatorUrl (webhook address)`, so Cardcom reads `WebHookUrl` and validates it under the internal name `IndicatorUrl`, and rejects localhost at page creation. Delivery to a public address was verified on 2026-12-31.
 - The step 2 sample says GET; the table says POST.
 - No general error-code list beyond 0 (and 700/701 inside `TranzactionInfo`).
