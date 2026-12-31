@@ -24,7 +24,7 @@ These come from `CLAUDE.md` and override anything below:
 
 ## Environments
 
-- **Test company** ("חברת בדיקות - אלפא דוג"): a separate Cardcom company with its own terminal and API key. Kobi's account already has one. Use the API key created under Settings > Company and users > API key management in that company, not details given by a Cardcom rep (article 506). Card details auto-fill on the test payment page (article 629). The "מוחלפים" (card replacement) module does not run on the test company.
+- **Test company** ("חברת בדיקות - אלפא דוג"): a separate Cardcom company with its own terminal and API key. Kobi's account already has one. Use the API key created under Settings > Company and users > API key management in that company, not details given by a Cardcom rep (article 506). Card number and CVV auto-fill on the test payment page (article 629; seen 2026-12-31). The pre-filled expiry (06/2026) has passed: pick a future date. Any cardholder name, and any ID number with a valid check digit (e.g. the one in article 503's example). Field contents may look empty in automated screenshots, which mask card fields, so do not use "fields look empty" to tell a test company from a real one: check the company name at the top of the page, or create a page with a key on another terminal (`ResponseCode 614: שם משתמש לא שייך למסוף`, no charge). The "מוחלפים" (card replacement) module does not run on the test company.
 - **Real terminal**: Kobi's real company (his own business number). Its keys go only in Netlify's "Live app" context. Deploy Previews and Branches get the test company's keys.
 - There is no test-mode flag and no separate sandbox host: everything is `https://secure.cardcom.solutions/api/v11/...`. A key on the real terminal charges real cards.
 - Webhook and redirect URLs must be public `https` addresses, never `localhost`. For local work use a Deploy Preview, or a tunnel (article 453 uses Microsoft Dev Tunnels; for development only; the URL changes on every restart).
@@ -122,9 +122,15 @@ Done in the Cardcom dashboard, not through the API: Settings > 4 > 5, `LPC5Studi
 
 ## Unverified (check before coding)
 
-- Webhook method, content type and body: not documented.
-- `TypeToCreate` (table) vs `DocumentTypeToCreate` (JSON example).
-- `GetLpResult` mentions `IndicatorUrl`; `Create` uses `WebHookUrl`. Observed 2026-12-30: a `Create` whose `WebHookUrl` pointed at localhost failed with `ResponseCode 5170: Invalid IndicatorUrl (webhook address)`, so Cardcom reads `WebHookUrl` and validates it under the internal name `IndicatorUrl`, and rejects localhost at page creation. Delivery itself is still unverified.
+- Webhook method, content type and body: not documented, and still not observed (`CARDCOM_LOG_WEBHOOK_BODY` was off in the first test run).
+
+## Verified on the test company (2026-12-31, first test payment)
+
+- The webhook arrives once, about a second after payment, before the buyer returns; our route answered 200, so there were no retries. It confirmed the order (`result: paid`).
+- `GetLpResult` returned a paid result with a transaction id, the full amount and ILS, and `DocumentInfo.DocumentNumber` (1), so the Documents module works with `DocumentTypeToCreate: "TaxInvoiceAndReceipt"`. Swagger also confirms `DocumentTypeToCreate` and a required `WebHookUrl`.
+- The order became `paid` with no review flag, and a 24-month `purchase` entitlement was created.
+- Still unknown: decline codes (`DECLINE_CODES` is empty) and the webhook's method and fields.
+- `GetLpResult` mentions `IndicatorUrl`; `Create` uses `WebHookUrl`. Observed 2026-12-30: a `Create` whose `WebHookUrl` pointed at localhost failed with `ResponseCode 5170: Invalid IndicatorUrl (webhook address)`, so Cardcom reads `WebHookUrl` and validates it under the internal name `IndicatorUrl`, and rejects localhost at page creation. Delivery to a public address was verified on 2026-12-31.
 - The step 2 sample says GET; the table says POST.
 - No general error-code list beyond 0 (and 700/701 inside `TranzactionInfo`).
 - The sample card 4580000000000000 / CVV 758 / 06-2026 appears only as a `Do3DSAndSubmit` field example, not as a test card, and its date has passed. Use the auto-filled test card on the test company's page or the card Cardcom gave Orel.
