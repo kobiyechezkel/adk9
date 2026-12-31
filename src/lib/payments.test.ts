@@ -102,13 +102,29 @@ describe("confirmPayment", () => {
   it.each([
     ["a wrong ReturnValue", { ...PAID_RESULT, returnValue: "another-order" }],
     ["a missing transaction id", { ...PAID_RESULT, transactionId: undefined }],
-    ["a non-zero response code (unfinished)", { outcome: "unfinished" }],
-  ])("never confirms on %s", async (_label, result) => {
+    ["a missing amount", { ...PAID_RESULT, amountAgorot: undefined }],
+  ])("never confirms a paid result with %s, and flags it for review", async (_label, result) => {
+    order(PENDING);
+    rpc.mockImplementation(async () => ({ data: true, error: null }));
+    getLpResult.mockResolvedValue(result);
+    await expect(confirmPayment(ORDER_ID)).resolves.toBe("in_review");
+    expect(confirmCalls()).toHaveLength(0);
+    expect(rpc).toHaveBeenCalledWith("flag_order_malformed", { p_order_id: ORDER_ID });
+  });
+
+  it("stays unfinished when the malformed order was settled meanwhile", async () => {
+    order(PENDING);
+    rpc.mockImplementation(async (name: string) => ({ data: name === "claim_order_check", error: null }));
+    getLpResult.mockResolvedValue({ ...PAID_RESULT, transactionId: undefined });
+    await expect(confirmPayment(ORDER_ID)).resolves.toBe("unfinished");
+  });
+
+  it("neither confirms nor flags a non-zero response code", async () => {
     order(PENDING);
     rpcAnswers(true);
-    getLpResult.mockResolvedValue(result);
+    getLpResult.mockResolvedValue({ outcome: "unfinished" });
     await expect(confirmPayment(ORDER_ID)).resolves.toBe("unfinished");
-    expect(confirmCalls()).toHaveLength(0);
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["claim_order_check"]);
   });
 
   it("writes nothing for not_paid", async () => {

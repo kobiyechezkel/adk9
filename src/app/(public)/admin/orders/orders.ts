@@ -28,6 +28,7 @@ export const REVIEW_REASON: Record<string, string> = {
   transaction_reused: "מספר העסקה כבר שייך להזמנה אחרת. הגישה לא נפתחה.",
   duplicate_purchase: "לתלמיד כבר הייתה גישה לקורס כשהתשלום נקלט. אולי צריך להחזיר כסף.",
   no_document: "Cardcom לא החזירה מספר חשבונית. בדקו את המסמך בממשק של Cardcom.",
+  malformed_result: "Cardcom דיווחה שהדף שולם, אבל בלי מספר עסקה או סכום, או עם הזמנה אחרת. הגישה לא נפתחה. בדקו בממשק של Cardcom.",
 };
 
 export const STATUS_LABEL = { pending: "ממתין", paid: "שולם", refunded: "הוחזר" } as const;

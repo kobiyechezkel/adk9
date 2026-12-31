@@ -163,6 +163,27 @@ describe("startCheckout", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("sends a second tab to the page the first tab saved, not to its own new page", async () => {
+    const SAVED = "https://secure.cardcom.solutions/p/first-tab";
+    rpc.mockImplementation(async (name: string) =>
+      name === "create_order"
+        ? { data: [{ id: ORDER_ID, page_url: null }], error: null }
+        : { data: null, error: { message: "order_not_settable" } },
+    );
+    tables.orders = { data: { amount_agorot: 9700, course_title: "אילוף גורים", cardcom_page_url: SAVED }, error: null };
+    await expect(run()).rejects.toThrow(`REDIRECT ${SAVED}`);
+  });
+
+  it("fails cleanly when the page can't be saved for another reason", async () => {
+    rpc.mockImplementation(async (name: string) =>
+      name === "create_order"
+        ? { data: [{ id: ORDER_ID, page_url: null }], error: null }
+        : { data: null, error: { message: "order_bad_page_url" } },
+    );
+    expect((await run()).error).toMatch(/לא הצלחנו/);
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("sends a signed-out buyer to login and back", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
     await expect(run()).rejects.toThrow("REDIRECT /login?next=%2Fcheckout%2Fpuppy-training");

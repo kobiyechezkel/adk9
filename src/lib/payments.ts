@@ -54,8 +54,18 @@ export async function confirmPayment(orderId: string): Promise<ConfirmResult> {
   const result = await getLpResult(order.cardcom_low_profile_id);
   if (result.outcome !== "paid") return result.outcome;
   // getLpResult says paid only when both ResponseCodes are 0; the order id and a transaction id must also match up.
-  if (result.returnValue !== orderId || !result.transactionId || !result.lowProfileId) return "unfinished";
-  if (result.amountAgorot === undefined || !result.currency) return "unfinished";
+  if (
+    result.returnValue !== orderId ||
+    !result.transactionId ||
+    !result.lowProfileId ||
+    result.amountAgorot === undefined ||
+    !result.currency
+  ) {
+    // Paid, but the answer can't be applied: access stays closed and Kobi sees the order under review.
+    const flag = await admin.rpc("flag_order_malformed", { p_order_id: orderId });
+    if (flag.error) throw new Error(flag.error.message);
+    return flag.data ? "in_review" : "unfinished";
+  }
 
   const confirm = await admin.rpc("confirm_order_payment", {
     p_order_id: orderId,

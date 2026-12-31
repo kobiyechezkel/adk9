@@ -525,6 +525,7 @@ export type Database = {
           page_url: string
         }[]
       }
+      flag_order_malformed: { Args: { p_order_id: string }; Returns: boolean }
       mark_order_refunded: { Args: { p_order_id: string }; Returns: string }
       set_order_low_profile: {
         Args: {

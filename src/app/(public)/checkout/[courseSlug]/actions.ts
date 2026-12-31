@@ -107,8 +107,15 @@ export async function startCheckout(courseSlug: string): Promise<CheckoutState> 
         p_low_profile_id: page.lowProfileId,
         p_page_url: page.url,
       });
-      if (saved.error) throw saved.error;
-      pageUrl = page.url;
+      if (saved.error) {
+        // Another tab reserved the same order and saved its page first: go to that page, never to ours.
+        if (!/order_not_settable/.test(saved.error.message)) throw saved.error;
+        const winner = await supabase.from("orders").select("cardcom_page_url").eq("id", orderId).single();
+        if (winner.error || !winner.data.cardcom_page_url) throw saved.error;
+        pageUrl = winner.data.cardcom_page_url;
+      } else {
+        pageUrl = page.url;
+      }
     }
   } catch (error) {
     logError("checkout", orderId || course.id, error);
