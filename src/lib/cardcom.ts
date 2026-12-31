@@ -99,10 +99,15 @@ export async function createLowProfile(input: CreateLowProfileInput): Promise<{ 
     ProductName: title,
     SuccessRedirectUrl: input.urls.success,
     FailedRedirectUrl: input.urls.failed,
-    // Unverified field name (skill: WebHookUrl vs IndicatorUrl); test run 1 settles it.
     WebHookUrl: input.urls.webhook,
+    // Fewer fields for the buyer (article 503). Both stay editable; the email also serves 3D Secure.
+    // Checkout falls back to the email as the name; an email is not a cardholder name.
+    UIDefinition: {
+      CardOwnerNameValue: input.buyer.name === input.buyer.email ? "" : input.buyer.name,
+      CardOwnerEmailValue: input.buyer.email,
+      IsHideCardOwnerPhone: true,
+    },
     Document: {
-      // Unverified field name (skill: DocumentTypeToCreate vs TypeToCreate); test run 1 settles it.
       DocumentTypeToCreate: DOCUMENT_TYPE,
       Name: input.buyer.name,
       Email: input.buyer.email,

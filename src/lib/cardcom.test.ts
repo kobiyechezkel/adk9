@@ -112,6 +112,13 @@ describe("createLowProfile", () => {
     expect(body.Document).toMatchObject({ Name: "דנה", Email: "dana@example.com", IsSendByEmail: true });
     const lines: { UnitCost: number; Quantity: number }[] = body.Document.Products;
     expect(lines.reduce((sum, l) => sum + l.UnitCost * l.Quantity, 0)).toBe(body.Amount);
+    expect(body.UIDefinition).toEqual({ CardOwnerNameValue: "דנה", CardOwnerEmailValue: "dana@example.com", IsHideCardOwnerPhone: true });
+  });
+
+  it("leaves the cardholder name empty when the buyer has no name (checkout passes the email instead)", async () => {
+    const fetchMock = mockFetch({ ResponseCode: 0, LowProfileId: "AA-BB-CC", Url: "https://secure.cardcom.solutions/p/x" });
+    await createLowProfile({ ...input, buyer: { name: "dana@example.com", email: "dana@example.com" } });
+    expect(sentBody(fetchMock).UIDefinition).toMatchObject({ CardOwnerNameValue: "", CardOwnerEmailValue: "dana@example.com" });
   });
 
   it("throws with Cardcom's code and description, not the request", async () => {
