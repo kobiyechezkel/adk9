@@ -37,6 +37,7 @@ type OrderRow = {
   status: "pending" | "paid" | "refunded";
   needs_review: boolean;
   cardcom_low_profile_id: string | null;
+  document_number: string | null;
   course_title: string;
   course: { slug: string } | null;
 };
@@ -46,7 +47,7 @@ async function readOrder(orderId: string, userId: string): Promise<OrderRow | nu
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("status, needs_review, cardcom_low_profile_id, course_title, course:courses(slug)")
+    .select("status, needs_review, cardcom_low_profile_id, document_number, course_title, course:courses(slug)")
     .eq("id", orderId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -82,7 +83,8 @@ async function Result({ searchParams }: { searchParams: SearchParams }) {
       body: (
         <>
           <Lines>
-            הקורס <strong>{order.course_title}</strong> פתוח לך עכשיו. חשבונית מס קבלה נשלחה לאימייל שלך.
+            הקורס <strong>{order.course_title}</strong> פתוח לך עכשיו.{" "}
+            {order.document_number ? "חשבונית מס קבלה נשלחה לאימייל שלך." : "את החשבונית אנחנו עוד בודקים, והיא תישלח לאימייל שלך."}
           </Lines>
           <Links>{slug ? <ArrowLink href={`/learn/${slug}`}>לצפייה בקורס</ArrowLink> : <ArrowLink href="/learn">הלמידה שלי</ArrowLink>}</Links>
         </>
@@ -130,7 +132,7 @@ async function Result({ searchParams }: { searchParams: SearchParams }) {
       title: "ההזמנה הוחזרה",
       body: (
         <>
-          <Lines>הכסף על ההזמנה הזו הוחזר, והגישה לקורס {order.course_title} נסגרה.</Lines>
+          <Lines>הכסף על ההזמנה הזו הוחזר, והגישה לקורס {order.course_title} שנפתחה בהזמנה הזו הסתיימה.</Lines>
           <Links>
             <ArrowLink href="/courses">לכל הקורסים</ArrowLink>
           </Links>

@@ -6,6 +6,7 @@ import { logError } from "@/lib/admin-content";
 import { loginRedirectPath } from "@/lib/auth/guard";
 import { createLowProfile, currentTerminal, paymentsOpenToAll } from "@/lib/cardcom";
 import { courseWithLessons, openOrder } from "@/lib/learn";
+import { confirmPayment, type ConfirmResult } from "@/lib/payments";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -55,7 +56,23 @@ export async function startCheckout(courseSlug: string): Promise<CheckoutState> 
   const course = await courseWithLessons(courseSlug);
   if (!course) return { error: COURSE_UNAVAILABLE };
   // A payment under review is already made; a second order would charge twice.
-  if ((await openOrder(user.id, course.id))?.review) return { error: IN_REVIEW };
+  const open = await openOrder(user.id, course.id);
+  if (open?.review) return { error: IN_REVIEW };
+  if (open) {
+    // An earlier page may be paid but not yet confirmed: ask Cardcom before opening another one.
+    // The id was just read through the buyer's own RLS session (admin-client rule in CLAUDE.md).
+    let result: ConfirmResult;
+    try {
+      result = await confirmPayment(open.id);
+    } catch (error) {
+      logError("checkout", open.id, error);
+      return { error: CHECKOUT_FAILED };
+    }
+    if (result === "paid" || result === "already_paid") redirect(`/learn/${courseSlug}`);
+    if (result === "in_review" || result === "mismatch" || result === "conflict") return { error: IN_REVIEW };
+    // shortcut: "unfinished" also covers a check skipped by confirmPayment's 10-second throttle; within 15 minutes
+    // create_order reuses the same page anyway, so a second charge needs both to coincide.
+  }
 
   let orderId = "";
   let pageUrl: string;

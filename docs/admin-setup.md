@@ -66,7 +66,7 @@ Design: [sprint-7-payments-draft.md](designs/sprint-7-payments-draft.md). Develo
 
 ## Refunding a payment (Kobi)
 
-1. In Cardcom's dashboard, cancel or refund the transaction, fully or partly. Cardcom returns the money and issues the credit document.
+1. In Cardcom's dashboard, cancel or refund the transaction, fully or partly. Cardcom returns the money. For a full cancellation Cardcom also issues a credit document; whether a partial refund gets one is not yet confirmed (docs/cardcom.md §6), so check in the dashboard that a credit document exists.
 2. At `/admin/orders`, on that order, press "סמן כהוחזר" and press again to confirm. The order becomes "הוחזר" and the access it opened ends. A course opened by hand at `/admin/students` stays open.
 
 A refund in Cardcom's dashboard does not reach the site by itself: until step 2 the student keeps access. A chargeback is handled the same way.
@@ -84,7 +84,7 @@ When it is dealt with, press "סמן כטופל". The reasons stay on the order 
 
 ## A payment that is still "pending" (Kobi)
 
-Cardcom tells the site about a payment by itself and retries for about a day. A pending order whose payment page is 30 minutes to 48 hours old shows "בדיקה מול Cardcom": it asks Cardcom once and opens the course if the payment went through. An older pending order was abandoned (the buyer left the payment page) and needs nothing.
+Cardcom tells the site about a payment by itself and retries for about a day. A pending order whose payment page is at least 30 minutes old shows "בדיקה מול Cardcom": it asks Cardcom once and opens the course if the payment went through. An old pending order is usually abandoned (the buyer left the payment page), but if a buyer says they paid, press the button before dismissing it: the webhook retries may all have failed.
 
 ## Resending an invoice (Kobi)
 

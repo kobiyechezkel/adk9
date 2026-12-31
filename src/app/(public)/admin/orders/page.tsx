@@ -40,7 +40,7 @@ async function loadOrders(page: number) {
   const [orders, emails] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, user_id, course_title, amount_agorot, status, needs_review, review_reasons, document_number, created_at, paid_at, page_created_at")
+      .select("id, user_id, course_title, amount_agorot, status, needs_review, review_reasons, document_number, cardcom_transaction_id, created_at, paid_at, page_created_at")
       .order("needs_review", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id")
@@ -88,6 +88,11 @@ function OrdersView({ page, rows, hasNext }: { page: number } & Awaited<ReturnTy
                       {" · "}חשבונית <span className="tabular-nums">{o.document_number}</span>
                     </>
                   )}
+                </p>
+                {/* To match the row to Cardcom's dashboard: the transaction once paid, else the order id (sent as ReturnValue). */}
+                <p className="text-sm text-muted [overflow-wrap:anywhere]">
+                  {o.cardcom_transaction_id ? "עסקה ב־Cardcom: " : "מזהה הזמנה: "}
+                  <Ltr className="tabular-nums">{o.cardcom_transaction_id ?? o.id}</Ltr>
                 </p>
                 {o.needs_review && (
                   <div className="mt-3 border-2 border-brand p-3">

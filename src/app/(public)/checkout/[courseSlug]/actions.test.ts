@@ -29,6 +29,9 @@ const createLowProfile = vi.fn();
 let live = true;
 vi.mock("@/lib/cardcom", () => ({ createLowProfile, currentTerminal: () => 1000, paymentsOpenToAll: () => live }));
 
+const confirmPayment = vi.fn();
+vi.mock("@/lib/payments", () => ({ confirmPayment }));
+
 const logError = vi.fn();
 vi.mock("@/lib/admin-content", () => ({ logError }));
 
@@ -56,6 +59,7 @@ beforeEach(() => {
   tables.orders = { data: { amount_agorot: 9700, course_title: "אילוף גורים" }, error: null };
   tables.profiles = { data: { full_name: "דנה כהן", role: "student" }, error: null };
   openOrder.mockResolvedValue(null);
+  confirmPayment.mockResolvedValue("unfinished");
   live = true;
   createLowProfile.mockResolvedValue(PAGE);
 });
@@ -140,6 +144,23 @@ describe("startCheckout", () => {
     openOrder.mockResolvedValue({ id: ORDER_ID, review: false });
     rpcAnswers({ data: [{ id: ORDER_ID, page_url: PAGE.url }] });
     await expect(run()).rejects.toThrow(`REDIRECT ${PAGE.url}`);
+    expect(confirmPayment).toHaveBeenCalledWith(ORDER_ID);
+  });
+
+  it("sends a buyer whose earlier page turns out paid to the course, with no new order", async () => {
+    openOrder.mockResolvedValue({ id: ORDER_ID, review: false });
+    confirmPayment.mockResolvedValue("paid");
+    await expect(run()).rejects.toThrow("REDIRECT /learn/puppy-training");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("shows the review message when the earlier payment can't be applied, and errors if Cardcom can't be asked", async () => {
+    openOrder.mockResolvedValue({ id: ORDER_ID, review: false });
+    confirmPayment.mockResolvedValue("mismatch");
+    expect(await run()).toEqual({ error: expect.stringContaining("בבדיקה") });
+    confirmPayment.mockRejectedValue(new Error("timeout"));
+    expect((await run()).error).toMatch(/לא הצלחנו/);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("sends a signed-out buyer to login and back", async () => {

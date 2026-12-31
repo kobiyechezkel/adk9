@@ -107,7 +107,7 @@ describe("helpers", () => {
     expect(inStuckWindow(ago(29 * MIN), now)).toBe(false);
     expect(inStuckWindow(ago(30 * MIN), now)).toBe(true);
     expect(inStuckWindow(ago(48 * 60 * MIN), now)).toBe(true);
-    expect(inStuckWindow(ago(48 * 60 * MIN + 1), now)).toBe(false);
+    expect(inStuckWindow(ago(30 * 24 * 60 * MIN), now)).toBe(true);
   });
 
   it("labels an order's age", () => {
