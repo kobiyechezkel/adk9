@@ -79,6 +79,7 @@ An order marked "צריך בדיקה" is listed first, with its reasons:
 - **The transaction number already belongs to another order.** The course did not open. Check both orders in Cardcom's dashboard.
 - **The student already had access when the payment arrived.** The payment went through; usually a refund in Cardcom is right.
 - **Cardcom returned no invoice number.** Check the document in Cardcom's dashboard.
+- **The course was not published when the payment arrived** (archived or set back to draft during the payment). The order is paid, but the student sees no lessons until the course is published again. Refund in Cardcom, then "סמן כהוחזר", or publish the course again.
 - **Cardcom reported the page paid, but without a transaction number or amount, or for another order.** The course did not open. Find the payment in Cardcom's dashboard by the order id shown on the row; if the money was taken, open the course by hand at `/admin/students` or refund it.
 
 When it is dealt with, press "סמן כטופל". The reasons stay on the order as history.
