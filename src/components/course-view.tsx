@@ -1,6 +1,7 @@
 import { courseFacts, IncludedBox } from "@/components/course-notice";
 import { Sheet } from "@/components/notice";
 import { ArrowLink } from "@/components/ui/arrow-link";
+import Link from "next/link";
 import { Container } from "@/components/ui/layout";
 import { toParagraphs } from "@/lib/content";
 
@@ -13,15 +14,20 @@ export type CourseViewData = {
 };
 
 const display = "font-display leading-[0.92] text-balance";
+/** One tear-off tab of the trial/purchase fringe. */
+const tab = "flex min-h-[4.5rem] flex-1 items-center justify-center rounded-b-[3px] px-3 py-3 text-center text-[1.0625rem] leading-tight font-bold sm:text-lg";
 
 /**
  * The course page body, shared by Kobi's admin preview and the public /courses/[courseSlug].
  * Takes plain data and fetches nothing, so each caller decides which rows it may show.
  * The course is its own notice pinned on the wall (hook band, title, facts, description, the
  * trial/purchase fringe), beside the "every course includes" half-sheet; the lessons follow on paper.
+ * `checkoutHref` (the public page only) makes the purchase tab a live "buy" button when the course has a price;
+ * the admin preview leaves it out and keeps both tabs printed.
  */
-export function CourseView({ course }: { course: CourseViewData }) {
+export function CourseView({ course, checkoutHref }: { course: CourseViewData; checkoutHref?: string }) {
   const paragraphs = toParagraphs(course.description);
+  const buyHref = checkoutHref && course.price_agorot ? checkoutHref : null;
   return (
     <article aria-labelledby="course-title">
       <section className="on-wall">
@@ -46,17 +52,17 @@ export function CourseView({ course }: { course: CourseViewData }) {
                   ))}
                 </div>
               )}
-              <p className="mt-6 text-muted">הניסיון בחינם והרכישה יפתחו כאן בקרוב.</p>
-              {/* Trial (Sprint 6) and purchase (Sprint 7): the pair is printed, not yet live, so no logo red ("press here"). */}
+              <p className="mt-6 text-muted">{buyHref ? "הניסיון בחינם ייפתח כאן בקרוב." : "הניסיון בחינם והרכישה יפתחו כאן בקרוב."}</p>
+              {/* A printed tab is not live yet, so it gets no logo red ("press here"); the live purchase tab does. */}
               <div className="perforation mt-3 flex gap-2 pt-3">
-                {["ניסיון בחינם", "רכישת הקורס"].map((label) => (
-                  <span
-                    key={label}
-                    className="flex min-h-[4.5rem] flex-1 items-center justify-center rounded-b-[3px] bg-surface px-3 py-3 text-center text-[1.0625rem] leading-tight font-bold text-muted sm:text-lg"
-                  >
-                    {label}
-                  </span>
-                ))}
+                <span className={`${tab} bg-surface text-muted`}>ניסיון בחינם</span>
+                {buyHref ? (
+                  <Link href={buyHref} className={`${tab} bg-brand text-brand-contrast transition-colors hover:bg-brand-hover`}>
+                    לרכישה
+                  </Link>
+                ) : (
+                  <span className={`${tab} bg-surface text-muted`}>רכישת הקורס</span>
+                )}
               </div>
             </div>
           </Sheet>

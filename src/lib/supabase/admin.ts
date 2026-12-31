@@ -8,6 +8,9 @@ import { requireSupabasePublicEnv } from "@/lib/env";
  * (payment webhooks, admin assignment, delivery jobs), and never pass user input into it unchecked.
  * Exception: admin-checked server code may call apply_video_status through it (src/lib/apply-video-status.ts).
  * Admin-checked /admin/students also uses it to grant and revoke entitlements and to read user emails.
+ * Payments (Sprint 7): confirmPayment (src/lib/payments.ts) uses it from the Cardcom webhook and from
+ * /checkout/result, which passes only an order id it has just read through the buyer's own session (RLS),
+ * and Cardcom's answer decides the outcome. Admin-checked /admin/orders actions and its email list use it too.
  */
 export function createSupabaseAdminClient() {
   const { url } = requireSupabasePublicEnv();

@@ -36,7 +36,7 @@ async function LearnLesson({ params }: { params: Params }) {
   // Checked before any private read: without access nothing private is fetched or signed.
   // The no-access page is titled with the course, so its back link goes to /learn rather than repeat the title.
   if (!(await activeAccess(user.id)).has(course.id)) {
-    return <NoAccess title={course.title} slug={course.slug} lead={<ArrowLink href="/learn">הלמידה שלי</ArrowLink>} />;
+    return <NoAccess title={course.title} slug={course.slug} price={course.price_agorot} userId={user.id} courseId={course.id} lead={<ArrowLink href="/learn">הלמידה שלי</ArrowLink>} />;
   }
 
   const { body, files, playbackId } = await lessonContent(lesson.id);

@@ -124,7 +124,7 @@ Done in the Cardcom dashboard, not through the API: Settings > 4 > 5, `LPC5Studi
 
 - Webhook method, content type and body: not documented.
 - `TypeToCreate` (table) vs `DocumentTypeToCreate` (JSON example).
-- `GetLpResult` mentions `IndicatorUrl`; `Create` uses `WebHookUrl`.
+- `GetLpResult` mentions `IndicatorUrl`; `Create` uses `WebHookUrl`. Observed 2026-12-30: a `Create` whose `WebHookUrl` pointed at localhost failed with `ResponseCode 5170: Invalid IndicatorUrl (webhook address)`, so Cardcom reads `WebHookUrl` and validates it under the internal name `IndicatorUrl`, and rejects localhost at page creation. Delivery itself is still unverified.
 - The step 2 sample says GET; the table says POST.
 - No general error-code list beyond 0 (and 700/701 inside `TranzactionInfo`).
 - The sample card 4580000000000000 / CVV 758 / 06-2026 appears only as a `Do3DSAndSubmit` field example, not as a test card, and its date has passed. Use the auto-filled test card on the test company's page or the card Cardcom gave Orel.

@@ -53,7 +53,7 @@ function StudentsView({ courses, rows }: Awaited<ReturnType<typeof loadStudents>
   return (
     <>
       <p className="mb-6 text-lg leading-relaxed">
-        אחרי שתלמיד שילם, פותחים לו כאן את הקורס. התלמיד צריך להירשם לאתר קודם, עם אותו מייל.
+        כאן פותחים קורס ידנית לתלמיד, למשל אחרי תשלום בהעברה. רכישות דרך האתר נפתחות לבד. התלמיד צריך להירשם לאתר קודם, עם אותו מייל.
       </p>
       <GrantForm courses={courses} />
 
@@ -76,7 +76,15 @@ function StudentsView({ courses, rows }: Awaited<ReturnType<typeof loadStudents>
                   {r.active ? (r.ends_at ? `פתוח עד ${formatDate(r.ends_at)}` : "פתוח ללא הגבלת זמן") : r.upcoming ? "עוד לא התחיל" : `הסתיים ב־${formatDate(r.ends_at!)}`}
                 </p>
               </div>
-              {r.active && <RevokeButton id={r.id} label={`${r.email}, ${r.course?.title ?? ""}`} />}
+              {r.order_id ? (
+                // A paid purchase ends only through "mark as refunded" on its order.
+                <div className="flex flex-col items-start">
+                  <span className="text-sm font-bold">רכישה</span>
+                  <ArrowLink href="/admin/orders">לרכישות</ArrowLink>
+                </div>
+              ) : (
+                r.active && <RevokeButton id={r.id} label={`${r.email}, ${r.course?.title ?? ""}`} />
+              )}
             </li>
           ))}
         </ul>

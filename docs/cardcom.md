@@ -167,8 +167,31 @@
 
 - **המבנה של ה־webhook:** השיטה (method), סוג התוכן והשדות לא מתועדים. בדיקה 2 תגלה אותם.
 - **שם השדה לסוג המסמך:** `TypeToCreate` או `DocumentTypeToCreate`.
-- **שם השדה לכתובת ההודעה:** במקום אחד כתוב `IndicatorUrl` ובמקום אחר `WebHookUrl`.
+- **שם השדה לכתובת ההודעה:** במקום אחד כתוב `IndicatorUrl` ובמקום אחר `WebHookUrl`. **עדכון 30.12.2026:** בקשת `LowProfile/Create` עם `WebHookUrl` שמצביע על `localhost` נדחתה עם `ResponseCode 5170: Invalid IndicatorUrl (webhook address)`. כלומר Cardcom קוראת את `WebHookUrl` ובודקת אותו בשם הפנימי `IndicatorUrl`, ו־`localhost` נדחה כבר ביצירת הדף. עוד לא נבדק שהקריאה עצמה מגיעה.
 - **רשימת קודי שגיאה:** אין רשימה מלאה מעבר ל־0 (הצלחה), ו־700/701 בתוך `TranzactionInfo`, שמשמעם בדיקה או החזקת סכום שהצליחו (J2/J5).
 - **איך מפיקים מסמך זיכוי ל־95%** לפי מדיניות הביטול: לבדוק עם Cardcom ועם קובי.
 
 כשמשהו מהרשימה מתברר, כותבים אותו כאן ובסקיל.
+
+## 7. איפה זה בקוד (ספרינט 7)
+
+התכנון המלא: [sprint-7-payments-draft.md](designs/sprint-7-payments-draft.md). המפתחות וההגדרות ב־Netlify, החזרים ומחיקת הזמנות בדיקה: [admin-setup.md](admin-setup.md#payments-cardcom).
+
+- `src/lib/cardcom.ts`: שתי הקריאות, `createLowProfile` ו־`getLpResult`, עם הגבלת זמן של 15 שניות. כאן נמצאים `DOCUMENT_TYPE` ו־`DECLINE_CODES`.
+- `src/lib/payments.ts`: `confirmPayment(orderId)`, שמאמת מול `GetLpResult` ופותח גישה דרך הפונקציה `confirm_order_payment` במסד.
+- `src/app/(public)/checkout/[courseSlug]`: דף התשלום והפעולה שפותחת את הדף של Cardcom. `src/app/(public)/checkout/result`: הדף שהקונה חוזר אליו.
+- `src/app/api/webhooks/cardcom/route.ts`: ה־webhook, ב־GET וב־POST. הוא לא קורא את גוף הבקשה, רק את `?order=`, ושואל את Cardcom.
+- `supabase/migrations/20261229074105_orders_payments.sql`: הטבלאות `orders` ו־`course_groups` והפונקציות.
+- משתני הסביבה: `CARDCOM_TERMINAL`, `CARDCOM_API_NAME`, ו־`CARDCOM_LOG_WEBHOOK_BODY` (ב־`.env.example`).
+
+### מה לרשום מהתשלומים הראשונים בחברת הבדיקות
+
+כל תשובה נכתבת בסעיף 6 ובסקיל `.claude/skills/cardcom/SKILL.md`:
+
+1. **ה־webhook:** השיטה (GET או POST) ושמות השדות. מדליקים `CARDCOM_LOG_WEBHOOK_BODY=1` ב־Deploy Previews בלבד, ולוג הפונקציה ב־Netlify מראה את שמות השדות בלי הערכים.
+2. **קודי `GetLpResult`:** לתשלום שהצליח, לכרטיס שנדחה, לדף שלא הושלם ולדף שפג תוקפו. קודי הדחייה נכנסים ל־`DECLINE_CODES`.
+3. **קריאה שנייה** של `GetLpResult` לאותו `LowProfileId`: מה היא מחזירה.
+4. **כרטיס שנדחה:** האם הדף של Cardcom נשאר פתוח לניסיון נוסף.
+5. **תשלום ב־Bit:** האם `TranzactionInfo` מחזיר מספר עסקה וסכום כמו בכרטיס. אם לא, ההזמנה תישאר ממתינה ולא תיפתח גישה.
+6. **תשלומים (אם קובי מאשר):** האם הסכום שחוזר הוא הסכום המלא ולא תשלום אחד.
+7. **`DocumentUrl`:** האם הוא עובד.

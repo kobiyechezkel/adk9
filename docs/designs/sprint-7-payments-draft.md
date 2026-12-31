@@ -255,7 +255,7 @@ A refund in Cardcom's dashboard does not reach the site by itself: until Kobi ma
 
 ### Screens
 
-*   **`/account/purchases`:** the buyer's orders, newest first: course, amount, date, status and document number.
+*   **`/account/purchases`:** the buyer's paid and refunded orders, newest first: course, amount, date, status and document number. Pending orders are not shown: an abandoned payment page would read as a stuck payment. Kobi sees them at `/admin/orders`.
 *   **`/admin/orders`** (replaces today's stub): one list, orders that need review first, then newest first, with buyer email, course, amount, status, date, document number and review reasons; a pending order also shows its age. Actions: "mark as refunded", "check with Cardcom" on a pending order inside the stuck window, "סמן כטופל" ("mark as handled") on review rows. Readable at 360px.
 *   **`/learn/[courseSlug]`:** shows the WhatsApp group link from `course_groups` when one is set.
 *   **The public course page `/courses/[courseSlug]`:** a "לרכישה" ("buy") button to `/checkout/[courseSlug]`.
@@ -480,7 +480,7 @@ Work order: database, then the Cardcom client and the confirmation function with
 
 #### 12. `src/app/(public)/account/purchases/page.tsx` (Create) and `src/app/(public)/account/page.tsx` (Modify)
 
-*   **Proposed Changes**: the buyer's orders through the user's session, newest first: course title, amount (`formatPrice`), date (`formatDate`, from `src/lib/content.ts`), status ("ממתין" pending, "שולם" paid, "הוחזר" refunded) and document number. Empty state: "עוד לא רכשת קורס" ("you haven't bought a course yet") with a link to `/courses`. The account page gets a "הרכישות שלי" ("my purchases") link.
+*   **Proposed Changes**: the buyer's `paid` and `refunded` orders through the user's session, newest first: course title, amount (`formatPrice`), date (`formatDate`, from `src/lib/content.ts`; `paid_at`, else `created_at`), status ("שולם" paid, "הוחזר" refunded) and document number. `pending` orders are filtered out in the query, because an abandoned payment page (a buyer who opened Cardcom and left, or a page Cardcom refused to create) would show forever as "ממתין" and read as a stuck payment; they are visible to Kobi at `/admin/orders`. Decided by Orel on 2026-12-30 after a test order created on localhost showed up as pending. Empty state: "עוד לא רכשת קורס" ("you haven't bought a course yet") with a link to `/courses`. The account page gets a "הרכישות שלי" ("my purchases") link.
 
 #### 13. `src/app/(public)/admin/orders/page.tsx` (Modify), `actions.ts` and `order-actions.tsx` (Create)
 

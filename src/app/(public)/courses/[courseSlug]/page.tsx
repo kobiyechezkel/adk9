@@ -44,5 +44,6 @@ async function Course({ params }: { params: Params }) {
   const { courseSlug } = await params;
   const course = await findCourse(courseSlug);
   if (!course) notFound();
-  return <CourseView course={course} />;
+  // The same button for every visitor, so the page stays cached; checkout decides whether they already have access.
+  return <CourseView course={course} checkoutHref={`/checkout/${course.slug}`} />;
 }

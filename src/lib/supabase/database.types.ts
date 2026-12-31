@@ -84,6 +84,36 @@ export type Database = {
         }
         Relationships: []
       }
+      course_groups: {
+        Row: {
+          course_id: string
+          created_at: string
+          updated_at: string
+          whatsapp_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          updated_at?: string
+          whatsapp_url: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          updated_at?: string
+          whatsapp_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_groups_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: true
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           audience: string
@@ -131,6 +161,7 @@ export type Database = {
           ends_at: string | null
           id: string
           kind: Database["public"]["Enums"]["entitlement_kind"]
+          order_id: string | null
           source: string | null
           starts_at: string
           user_id: string
@@ -142,6 +173,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind: Database["public"]["Enums"]["entitlement_kind"]
+          order_id?: string | null
           source?: string | null
           starts_at?: string
           user_id: string
@@ -152,6 +184,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["entitlement_kind"]
+          order_id?: string | null
           source?: string | null
           starts_at?: string
           user_id?: string
@@ -162,6 +195,13 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entitlements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
@@ -287,6 +327,91 @@ export type Database = {
           },
         ]
       }
+      orders: {
+        Row: {
+          amount_agorot: number
+          cardcom_low_profile_id: string | null
+          cardcom_page_url: string | null
+          cardcom_terminal: number
+          cardcom_transaction_id: string | null
+          course_id: string
+          course_title: string
+          created_at: string
+          currency: string
+          document_number: string | null
+          id: string
+          last_checked_at: string | null
+          needs_review: boolean
+          page_created_at: string | null
+          paid_at: string | null
+          refunded_at: string | null
+          review_reasons: string[]
+          status: Database["public"]["Enums"]["order_status"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_agorot: number
+          cardcom_low_profile_id?: string | null
+          cardcom_page_url?: string | null
+          cardcom_terminal: number
+          cardcom_transaction_id?: string | null
+          course_id: string
+          course_title: string
+          created_at?: string
+          currency?: string
+          document_number?: string | null
+          id?: string
+          last_checked_at?: string | null
+          needs_review?: boolean
+          page_created_at?: string | null
+          paid_at?: string | null
+          refunded_at?: string | null
+          review_reasons?: string[]
+          status?: Database["public"]["Enums"]["order_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_agorot?: number
+          cardcom_low_profile_id?: string | null
+          cardcom_page_url?: string | null
+          cardcom_terminal?: number
+          cardcom_transaction_id?: string | null
+          course_id?: string
+          course_title?: string
+          created_at?: string
+          currency?: string
+          document_number?: string | null
+          id?: string
+          last_checked_at?: string | null
+          needs_review?: boolean
+          page_created_at?: string | null
+          paid_at?: string | null
+          refunded_at?: string | null
+          review_reasons?: string[]
+          status?: Database["public"]["Enums"]["order_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -379,11 +504,42 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["video_status"]
       }
+      claim_order_check: { Args: { p_order_id: string }; Returns: boolean }
+      clear_order_review: { Args: { p_order_id: string }; Returns: undefined }
+      confirm_order_payment: {
+        Args: {
+          p_access_months: number
+          p_amount_agorot: number
+          p_currency: string
+          p_document_number: string
+          p_low_profile_id: string
+          p_order_id: string
+          p_transaction_id: string
+        }
+        Returns: string
+      }
+      create_order: {
+        Args: { p_course_id: string; p_terminal: number }
+        Returns: {
+          id: string
+          page_url: string
+        }[]
+      }
+      mark_order_refunded: { Args: { p_order_id: string }; Returns: string }
+      set_order_low_profile: {
+        Args: {
+          p_low_profile_id: string
+          p_order_id: string
+          p_page_url: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "student" | "admin"
       content_status: "draft" | "published" | "archived"
       entitlement_kind: "trial" | "purchase" | "subscription"
+      order_status: "pending" | "paid" | "refunded"
       video_status: "pending" | "ready" | "failed"
     }
     CompositeTypes: {
@@ -518,6 +674,7 @@ export const Constants = {
       app_role: ["student", "admin"],
       content_status: ["draft", "published", "archived"],
       entitlement_kind: ["trial", "purchase", "subscription"],
+      order_status: ["pending", "paid", "refunded"],
       video_status: ["pending", "ready", "failed"],
     },
   },

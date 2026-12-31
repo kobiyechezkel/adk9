@@ -40,8 +40,77 @@ delete from public.videos;                           -- 2. videos
 delete from public.lesson_files;                     -- 3. file rows (their objects are already gone)
 delete from public.lesson_bodies;                    -- 4. lesson text
 delete from public.lessons;                          -- 5. lessons
--- 6. test entitlements: delete only the rows created for testing
+-- 6. test orders and entitlements: run "Deleting test orders" (Payments section) first, then delete only the entitlements created for testing
 delete from public.courses;                          -- 7. courses
 ```
 
 Check each count before running the next statement. The foreign keys stay `on delete restrict`, so a step run out of order fails instead of deleting more than intended. Then replace all `MUX_*` values with the production environment's and point the production webhook at the live site.
+
+# Payments (Cardcom)
+
+Design: [sprint-7-payments-draft.md](designs/sprint-7-payments-draft.md). Developer guide: [cardcom.md](cardcom.md). Kobi works from `/admin/orders`; payments open the course by themselves.
+
+## Keys in Netlify
+
+| Variable | Deploy Previews and Branch deploys (and `.env.local`) | Live app (Production) |
+|---|---|---|
+| `CARDCOM_TERMINAL`, `CARDCOM_API_NAME` | The test company "חברת בדיקות - אלפא דוג" | Kobi's real terminal, only at launch |
+| `CARDCOM_LOG_WEBHOOK_BODY` | `1` during the first test payments only, then removed | **Never set** |
+| `CARDCOM_LIVE` | **Never set**: only an admin can pay here | `1`, only at launch |
+| `CARDCOM_API_PASSWORD` | Remove | Remove |
+
+- The site needs no API password: it only creates payment pages and reads their results. Refunds are done in Cardcom's dashboard (decisions.md #38), so no server code calls an endpoint that needs the password. Delete `CARDCOM_API_PASSWORD` from every context.
+- Without `CARDCOM_LIVE=1` only an admin can start a payment. Deploy Previews are public and share the production database, so a stranger paying there with Cardcom's public test card would otherwise get real access to the course.
+- Each deploy confirms only orders made on its own terminal (`orders.cardcom_terminal`), so preview test orders never settle with Kobi's keys, and the reverse.
+- Never put a real terminal's keys in a preview context, and never put any `CARDCOM_*` value in a `NEXT_PUBLIC_` variable.
+
+## Refunding a payment (Kobi)
+
+1. In Cardcom's dashboard, cancel or refund the transaction, fully or partly. Cardcom returns the money and issues the credit document.
+2. At `/admin/orders`, on that order, press "סמן כהוחזר" and press again to confirm. The order becomes "הוחזר" and the access it opened ends. A course opened by hand at `/admin/students` stays open.
+
+A refund in Cardcom's dashboard does not reach the site by itself: until step 2 the student keeps access. A chargeback is handled the same way.
+
+## Orders that need review (Kobi)
+
+An order marked "צריך בדיקה" is listed first, with its reasons:
+
+- **The amount, currency or page did not match.** The course did not open. Compare with the transaction in Cardcom's dashboard; if the money was taken, refund it there or open the course by hand at `/admin/students`.
+- **The transaction number already belongs to another order.** The course did not open. Check both orders in Cardcom's dashboard.
+- **The student already had access when the payment arrived.** The payment went through; usually a refund in Cardcom is right.
+- **Cardcom returned no invoice number.** Check the document in Cardcom's dashboard.
+
+When it is dealt with, press "סמן כטופל". The reasons stay on the order as history.
+
+## A payment that is still "pending" (Kobi)
+
+Cardcom tells the site about a payment by itself and retries for about a day. A pending order whose payment page is 30 minutes to 48 hours old shows "בדיקה מול Cardcom": it asks Cardcom once and opens the course if the payment went through. An older pending order was abandoned (the buyer left the payment page) and needs nothing.
+
+## Resending an invoice (Kobi)
+
+The site cannot tell whether Cardcom's email reached the buyer. The buyer sees the invoice number at `/account/purchases`. To resend it, find the document in Cardcom's dashboard and send it again from there.
+
+## Adding a course's WhatsApp group link (SQL, until decisions.md #14 is answered)
+
+As the database owner (SQL Editor). The link must start with `https://chat.whatsapp.com/`. Students with access see it on the course page in `/learn`.
+
+```sql
+insert into public.course_groups (course_id, whatsapp_url)
+select id, 'https://chat.whatsapp.com/<invite-code>' from public.courses where slug = '<course-slug>'
+on conflict (course_id) do update set whatsapp_url = excluded.whatsapp_url;
+```
+
+## Deleting test orders
+
+Orders are tax records, so their foreign keys are `on delete restrict` and a delete has to go in this order. Run it after each manual test run, and once before Kobi's real terminal goes live (a launch gate). `<test terminal>` is the test company's terminal number (`CARDCOM_TERMINAL` in the preview context). Check each count before the next statement.
+
+```sql
+-- 1. If the test course is published, unpublish it first (in the admin, or: update public.courses set status = 'draft' where slug = '<test-course-slug>';)
+select count(*) from public.orders where cardcom_terminal = <test terminal>;                 -- what will go
+delete from public.entitlements
+where order_id in (select id from public.orders where cardcom_terminal = <test terminal>);   -- 2. the orders' access
+delete from public.orders where cardcom_terminal = <test terminal>;                          -- 3. the orders
+-- 4. then, if needed: the test accounts (Dashboard › Authentication) and the test course
+```
+
+Never run it with Kobi's real terminal number.
