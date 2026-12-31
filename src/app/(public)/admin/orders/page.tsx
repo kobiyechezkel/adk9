@@ -52,7 +52,8 @@ async function loadOrders(page: number) {
   const rows = orders.data.slice(0, PER_PAGE).map((o) => ({
     ...o,
     email: emails.get(o.user_id) ?? "(משתמש שנמחק)",
-    stuck: o.status === "pending" && !o.needs_review && inStuckWindow(o.page_created_at, now),
+    // A handled review keeps its reasons; confirmPayment won't ask Cardcom about it again.
+    stuck: o.status === "pending" && !o.needs_review && !o.review_reasons.length && inStuckWindow(o.page_created_at, now),
     age: o.status === "pending" ? ageLabel(o.page_created_at ?? o.created_at, now) : null,
   }));
   return { rows, hasNext: orders.data.length > PER_PAGE };

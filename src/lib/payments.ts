@@ -27,13 +27,15 @@ export type ConfirmResult =
 
 const FROM_DATABASE = new Set<ConfirmResult>(["paid", "already_paid", "refunded", "mismatch", "conflict"]);
 
-export async function confirmPayment(orderId: string): Promise<ConfirmResult> {
-  if (!UUID.test(orderId)) return "unknown_order";
+export async function confirmPayment(rawOrderId: string): Promise<ConfirmResult> {
+  if (!UUID.test(rawOrderId)) return "unknown_order";
+  // UUID matches any case, Cardcom echoes ReturnValue in lower case: compare like with like.
+  const orderId = rawOrderId.toLowerCase();
   const admin = createSupabaseAdminClient();
 
   const { data: order, error } = await admin
     .from("orders")
-    .select("id, status, needs_review, cardcom_terminal, cardcom_low_profile_id")
+    .select("id, status, needs_review, review_reasons, cardcom_terminal, cardcom_low_profile_id")
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -44,6 +46,8 @@ export async function confirmPayment(orderId: string): Promise<ConfirmResult> {
   if (order.status === "paid") return "already_paid";
   if (order.status === "refunded") return "refunded";
   if (order.needs_review) return "in_review";
+  // Kobi marked it handled ("סמן כטופל"): asking Cardcom again would only flag the same answer again.
+  if (order.review_reasons.length) return "unfinished";
   if (!order.cardcom_low_profile_id) return "unfinished";
 
   // At most one Cardcom call per order every 10 seconds.

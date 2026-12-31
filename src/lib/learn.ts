@@ -38,7 +38,8 @@ export async function openOrder(userId: string, courseId: string): Promise<{ id:
     .eq("user_id", userId) // RLS lets an admin read every order
     .eq("course_id", courseId)
     .eq("status", "pending")
-    .or(`needs_review.eq.true,page_created_at.gt.${since}`)
+    // A handled review (reasons kept, flag cleared) is neither open nor blocking.
+    .or(`needs_review.eq.true,and(page_created_at.gt.${since},review_reasons.eq.{})`)
     .order("needs_review", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1)

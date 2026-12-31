@@ -18,6 +18,7 @@ const PENDING = {
   id: ORDER_ID,
   status: "pending",
   needs_review: false,
+  review_reasons: [] as string[],
   cardcom_terminal: 1000,
   cardcom_low_profile_id: "AA-BB-CC",
 };
@@ -117,6 +118,22 @@ describe("confirmPayment", () => {
     rpc.mockImplementation(async (name: string) => ({ data: name === "claim_order_check", error: null }));
     getLpResult.mockResolvedValue({ ...PAID_RESULT, transactionId: undefined });
     await expect(confirmPayment(ORDER_ID)).resolves.toBe("unfinished");
+  });
+
+  it("never asks Cardcom again about an order Kobi marked handled", async () => {
+    order({ ...PENDING, review_reasons: ["malformed_result"] });
+    await expect(confirmPayment(ORDER_ID)).resolves.toBe("unfinished");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(getLpResult).not.toHaveBeenCalled();
+  });
+
+  it("matches Cardcom's lower-case ReturnValue when the order id arrives in capitals", async () => {
+    order(PENDING);
+    rpcAnswers(true);
+    getLpResult.mockResolvedValue(PAID_RESULT);
+    await expect(confirmPayment(ORDER_ID.toUpperCase())).resolves.toBe("paid");
+    expect(rpc).not.toHaveBeenCalledWith("flag_order_malformed", expect.anything());
+    expect(confirmCalls()[0][1]).toMatchObject({ p_order_id: ORDER_ID });
   });
 
   it("neither confirms nor flags a non-zero response code", async () => {
