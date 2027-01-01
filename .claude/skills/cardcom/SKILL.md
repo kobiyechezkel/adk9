@@ -136,7 +136,7 @@ Done in the Cardcom dashboard, not through the API: Settings > 4 > 5, `LPC5Studi
 - Never take the amount or currency from the browser.
 - Never send or store card numbers, CVV or full card data. Store only what `GetLpResult` returns that we need (transaction id, last 4 digits, document number).
 - Never log `ApiPassword` or full request bodies that contain it.
-- Never use the real terminal's keys in Previews, Branches, tests or Postman experiments.
+- Never use the real terminal's keys in Previews, Branches, tests or Postman experiments. (The 1 ₪ charge of 2027-01-01 was a one-time exception that Orel asked for; it is not a precedent.)
 - Never return non-200 for a duplicate report that was already processed: that causes 7 needless retries.
 - Never refund (`RefundByTransactionId` or `CancelDoc`) without first claiming the refund atomically in the database: insert a pending refund row with a unique refund-operation key, and call Cardcom only if the insert won. Checking for an existing record is not enough, since two requests can both find none. After a timeout or an unclear response, reconcile with Cardcom before sending again.
 
@@ -162,3 +162,14 @@ Done in the Cardcom dashboard, not through the API: Settings > 4 > 5, `LPC5Studi
 - The step 2 sample says GET; the table says POST.
 - No general error-code list beyond 0 (and 700/701 inside `TranzactionInfo`).
 - The sample card 4580000000000000 / CVV 758 / 06-2026 appears only as a `Do3DSAndSubmit` field example, not as a test card, and its date has passed. Use the auto-filled test card on the test company's page or the card Cardcom gave Orel.
+
+## First real charge and cancellation (2027-01-01, real terminal)
+
+A 1 ₪ charge with a real card, sent by Orel from Postman with a temporary key, not through the site.
+
+- Verified (reported by Orel): `GetLpResult` returned `ResponseCode 0` at the top level and in `TranzactionInfo`, with `Amount` 1.
+- Verified (screenshot of the transactions report): a same-day cancellation from the dashboard works. The original charge is marked "בוטלה", and a separate "זיכוי" transaction of -1 ₪ appears with its own transaction number.
+- Verified (read in the dashboard): Cardcom is the acquirer. A regular charge is allowed for local cards, but tourist cards show "אין הרשאה", so foreign cards probably fail. Bit is ticked as active, with "הפניה בהצלחה מדף תשלום" off. Apple Pay is off. The interface document type is tax invoice and receipt, which matches the code; Kobi is an עוסק מורשה, so it fits.
+- `603` (HTTP 401, "שם משתמש או סיסמה שגויים"): Cardcom does not recognize the ApiName at all, for example when an unresolved `{{vault:...}}` placeholder is sent. `614` is a known key on another company's terminal.
+- HTTP 404 with the plain text `Not Found`: a trailing space in the URL (reproduced with a fake key).
+- Not verified on the real terminal: the site's own flow (webhook, order confirmation, access), Bit, decline codes, and whether the invoice and the credit document were issued and emailed.
