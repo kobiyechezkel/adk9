@@ -11,7 +11,8 @@ export function viewFor(
   // Other reasons on a paid order (duplicate purchase, no invoice number) leave the course open: still "paid".
   if (order.status === "paid") return order.review_reasons.includes("course_unavailable") ? "review" : "paid";
   if (order.status === "refunded") return "refunded";
-  if (order.needs_review || result === "in_review" || result === "mismatch" || result === "conflict") return "review";
+  // Reasons stay after "handled", and confirmPayment then skips Cardcom: "check again" would do nothing.
+  if (order.needs_review || order.review_reasons.length > 0 || result === "in_review" || result === "mismatch" || result === "conflict") return "review";
   if (result === "not_paid") return "not_paid";
   return "unfinished";
 }

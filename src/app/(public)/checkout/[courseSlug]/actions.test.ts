@@ -147,10 +147,10 @@ describe("startCheckout", () => {
     expect(confirmPayment).toHaveBeenCalledWith(ORDER_ID);
   });
 
-  it("sends a buyer whose earlier page turns out paid to the course, with no new order", async () => {
+  it("sends a buyer whose earlier page turns out paid to that order's result page, with no new order", async () => {
     openOrder.mockResolvedValue({ id: ORDER_ID, review: false });
     confirmPayment.mockResolvedValue("paid");
-    await expect(run()).rejects.toThrow("REDIRECT /learn/puppy-training");
+    await expect(run()).rejects.toThrow(`REDIRECT /checkout/result?order=${ORDER_ID}`);
     expect(rpc).not.toHaveBeenCalled();
   });
 

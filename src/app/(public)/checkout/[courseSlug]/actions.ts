@@ -68,7 +68,8 @@ export async function startCheckout(courseSlug: string): Promise<CheckoutState> 
       logError("checkout", open.id, error);
       return { error: CHECKOUT_FAILED };
     }
-    if (result === "paid" || result === "already_paid") redirect(`/learn/${courseSlug}`);
+    // The result page shows the course link, or the review message if the course was unpublished meanwhile.
+    if (result === "paid" || result === "already_paid") redirect(`/checkout/result?order=${open.id}`);
     if (result === "in_review" || result === "mismatch" || result === "conflict") return { error: IN_REVIEW };
     // shortcut: "unfinished" also covers a check skipped by confirmPayment's 10-second throttle; within 15 minutes
     // create_order reuses the same page anyway, so a second charge needs both to coincide.

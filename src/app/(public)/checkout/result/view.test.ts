@@ -28,6 +28,10 @@ describe("viewFor (design step 11)", () => {
     expect(viewFor({ status: "paid", needs_review: false, review_reasons: ["no_document", "course_unavailable"] }, null)).toBe("review");
   });
 
+  it("shows a pending order that Kobi marked handled as review, not as awaiting confirmation", () => {
+    expect(viewFor({ ...pending, review_reasons: ["mismatch"] }, "unfinished")).toBe("review");
+  });
+
   it("keeps the paid view for a paid order flagged for another reason", () => {
     expect(viewFor({ status: "paid", needs_review: true, review_reasons: ["no_document"] }, "paid")).toBe("paid");
   });

@@ -84,9 +84,11 @@ An order marked "צריך בדיקה" is listed first, with its reasons:
 
 When it is dealt with, press "סמן כטופל". The reasons stay on the order as history.
 
+An order that was still "pending" when it was flagged stays pending after "סמן כטופל", even if you opened the course by hand or refunded in Cardcom: it does not appear at the buyer's `/account/purchases`, the site records no refund on it, and the buyer's result page keeps saying the payment is being checked. Tell the buyer yourself what you did.
+
 ## A payment that is still "pending" (Kobi)
 
-Cardcom tells the site about a payment by itself and retries for about a day. A pending order whose payment page is at least 30 minutes old shows "בדיקה מול Cardcom": it asks Cardcom once and opens the course if the payment went through. An old pending order is usually abandoned (the buyer left the payment page), but if a buyer says they paid, press the button before dismissing it: the webhook retries may all have failed.
+Cardcom tells the site about a payment by itself and retries for about a day. A pending order whose payment page is at least 30 minutes old shows "בדיקה מול Cardcom": it asks Cardcom once and opens the course if the payment went through. An old pending order is usually abandoned (the buyer left the payment page), but if a buyer says they paid, press the button before dismissing it: the webhook retries may all have failed. The button does not appear on an order that has review reasons, even after "סמן כטופל": for those, look the payment up in Cardcom's dashboard by the order id shown on the row.
 
 ## Resending an invoice (Kobi)
 
