@@ -66,6 +66,12 @@ blockquote {
   text-wrap: pretty;
 }
 
+/* The bar holds the free start where the page does (TabFringe free), and the door pair everywhere else. */
+html:has([data-free-start]) .sticky-pair,
+html:not(:has([data-free-start])) .sticky-free {
+  display: none;
+}
+
 /* The mobile drawer is open: the sticky bottom bar steps aside (nav-menu.tsx). */
 html[data-drawer-open] .sticky-doors {
   transform: translateY(100%);

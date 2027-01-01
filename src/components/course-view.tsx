@@ -22,11 +22,12 @@ const tab = "flex min-h-[4.5rem] flex-1 items-center justify-center rounded-b-[3
  * Takes plain data and fetches nothing, so each caller decides which rows it may show.
  * The course is its own notice pinned on the wall (hook band, title, facts, description, the
  * trial/purchase fringe), beside the "every course includes" half-sheet; the lessons follow on paper.
- * `checkoutHref` (the public page only) makes the purchase tab a live "buy" button when the course has a price;
- * the admin preview leaves it out and keeps both tabs printed.
+ * `checkoutHref` (the public page only) makes the trial tab live, and the purchase tab too when the course has a
+ * price; the admin preview leaves it out and keeps both tabs printed.
  */
 export function CourseView({ course, checkoutHref }: { course: CourseViewData; checkoutHref?: string }) {
   const paragraphs = toParagraphs(course.description);
+  const isPublic = Boolean(checkoutHref);
   const buyHref = checkoutHref && course.price_agorot ? checkoutHref : null;
   return (
     <article aria-labelledby="course-title">
@@ -52,10 +53,16 @@ export function CourseView({ course, checkoutHref }: { course: CourseViewData; c
                   ))}
                 </div>
               )}
-              <p className="mt-6 text-muted">{buyHref ? "הניסיון בחינם ייפתח כאן בקרוב." : "הניסיון בחינם והרכישה יפתחו כאן בקרוב."}</p>
+              {!buyHref && <p className="mt-6 text-muted">{isPublic ? "הרכישה תיפתח כאן בקרוב." : "בתצוגה המקדימה הכפתורים לא פעילים."}</p>}
               {/* A printed tab is not live yet, so it gets no logo red ("press here"); the live purchase tab does. */}
-              <div className="perforation mt-3 flex gap-2 pt-3">
-                <span className={`${tab} bg-surface text-muted`}>ניסיון בחינם</span>
+              <div className="perforation mt-6 flex gap-2 pt-3">
+                {isPublic ? (
+                  <Link href="/free" className={`${tab} border-2 border-brand text-brand transition-colors hover:bg-surface`}>
+                    ניסיון בחינם
+                  </Link>
+                ) : (
+                  <span className={`${tab} bg-surface text-muted`}>ניסיון בחינם</span>
+                )}
                 {buyHref ? (
                   <Link href={buyHref} className={`${tab} bg-brand text-brand-contrast transition-colors hover:bg-brand-hover`}>
                     לרכישה

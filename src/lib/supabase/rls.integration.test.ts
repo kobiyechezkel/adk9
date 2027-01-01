@@ -393,6 +393,41 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     }
   });
 
+  it("a free trial opens only the picked lessons, 5 at most, even when two picks race for the last place", async () => {
+    const extra = await service
+      .from("lessons")
+      .insert([1, 2, 3, 4, 5].map((n) => ({ course_id: course.published, slug: `trial-${n}`, title: `Trial ${n}`, status: "published" as const })))
+      .select("id");
+    if (extra.error) throw extra.error;
+    const more = extra.data.map((l) => l.id);
+    const pick = (who: "a" | "b", id: string) => clients[who].rpc("pick_trial_lesson", { p_lesson_id: id });
+    try {
+      // No direct way in, for a guest or around the function; drafts and bought courses are refused.
+      expect((await guest.rpc("pick_trial_lesson", { p_lesson_id: lesson.published })).error?.code).toBe(PERMISSION_DENIED);
+      expect((await clients.b.from("trial_picks").insert({ user_id: ids.b, lesson_id: lesson.published })).error?.code).toBe(PERMISSION_DENIED);
+      expect((await pick("b", lesson.draftInPublished)).error?.message).toContain("trial_lesson_unavailable");
+      expect((await pick("a", lesson.published)).error?.message).toContain("trial_already_open");
+
+      expect((await pick("b", more[0])).data).toBe(1);
+      expect((await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published)).data).toEqual([]);
+      expect((await pick("b", lesson.published)).data).toBe(2);
+      expect((await pick("b", lesson.published)).data).toBe(2); // again: nothing used
+      expect((await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published)).data).toEqual([{ lesson_id: lesson.published }]);
+
+      expect((await pick("b", more[1])).data).toBe(3);
+      expect((await pick("b", more[2])).data).toBe(4);
+      const race = await Promise.all([pick("b", more[3]), pick("b", more[4])]);
+      expect(race.filter((r) => !r.error)).toHaveLength(1);
+      expect(race.find((r) => r.error)?.error?.message).toContain("trial_limit_reached");
+
+      expect((await clients.b.from("trial_picks").select("lesson_id")).data).toHaveLength(5);
+      expect((await clients.a.from("trial_picks").select("lesson_id")).data).toEqual([]);
+    } finally {
+      await service.from("trial_picks").delete().eq("user_id", ids.b);
+      await service.from("lessons").delete().in("id", more);
+    }
+  }, 60_000);
+
   it("guest and students cannot insert into the catalog or private tables", async () => {
     for (const [who, client] of Object.entries(readers())) {
       const inserts = await Promise.all([

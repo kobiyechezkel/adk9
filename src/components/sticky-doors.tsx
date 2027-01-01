@@ -17,7 +17,7 @@ const FULLY_VISIBLE = 0.98;
 
 /**
  * Mobile bottom bar with both primary actions, so the two doors stay reachable
- * with the menu closed on every public page. Hidden from xl up, where the header
+ * with the menu closed on every public page. On the home page it carries the free start. Hidden from xl up, where the header
  * carries them; it also steps aside while the mobile drawer is open (globals.css).
  */
 export function StickyDoors() {
@@ -50,9 +50,13 @@ export function StickyDoors() {
         fringeVisible ? "translate-y-full" : "translate-y-0"
       }`}
     >
-      <div className="mx-auto flex max-w-md gap-2">
+      <div className="sticky-pair mx-auto flex max-w-md gap-2">
         <TearTab kind="assessment" tone="paper" className="min-h-14" />
         <TearTab kind="courses" tone="paper" className="min-h-14" />
+      </div>
+      {/* On a page with the free start, the bar carries that one action instead (globals.css). */}
+      <div className="sticky-free mx-auto flex max-w-md">
+        <TearTab kind="free" tone="paper" className="min-h-14" />
       </div>
     </nav>
   );

@@ -66,7 +66,7 @@ export default async function Home() {
               {c.hero.subtitle}
             </p>
             <p className="mt-3 text-end font-display text-2xl leading-none text-brand">{c.hero.signoff}</p>
-            <TabFringe id={HERO_TABS_ID} className="mt-4" />
+            <TabFringe free id={HERO_TABS_ID} className="mt-4" />
           </Sheet>
 
           <div className="grid gap-12 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:gap-16 lg:pt-6">
@@ -204,7 +204,7 @@ export default async function Home() {
               {c.closing.title}
             </h2>
             <p className="mx-auto mt-4 max-w-[46ch] text-lg leading-relaxed text-muted">{c.closing.body}</p>
-            <TabFringe className="mt-8" />
+            <TabFringe free className="mt-8" />
           </Sheet>
         </Container>
       </section>

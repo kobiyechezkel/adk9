@@ -24,6 +24,18 @@ export async function activeAccess(userId: string): Promise<Map<string, string |
   return mergeAccess(data);
 }
 
+/** Free lessons per account, across all courses. The database enforces the same number (pick_trial_lesson). */
+export const TRIAL_LESSONS = 5;
+
+/** Ids of the lessons the user opened with the free trial. */
+export async function trialPicks(userId: string): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  // RLS lets an admin read every student's rows, hence the filter.
+  const { data, error } = await supabase.from("trial_picks").select("lesson_id").eq("user_id", userId);
+  if (error) throw new Error(`learn: trial picks read failed: ${error.message}`);
+  return new Set(data.map((p) => p.lesson_id));
+}
+
 /**
  * The user's own unsettled order for a course that may already be paid: one under review, or a pending one
  * whose Cardcom page is under 48 hours old (Cardcom's webhook retries last about a day). Shown instead of

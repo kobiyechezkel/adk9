@@ -7,7 +7,10 @@ import { openOrder } from "@/lib/learn";
 
 type OpenOrder = Awaited<ReturnType<typeof openOrder>>;
 
-/** Signed in, but no active access to this course. Only catalog data (public anyway) and the user's own order are shown. */
+/**
+ * Signed in, but no active access to the whole course. Shows only catalog data (public anyway), the user's own
+ * order and links to the lessons they opened with the free trial.
+ */
 export async function NoAccess({
   title,
   slug,
@@ -15,6 +18,7 @@ export async function NoAccess({
   userId,
   courseId,
   lead,
+  opened = [],
 }: {
   title: string;
   slug: string;
@@ -22,15 +26,33 @@ export async function NoAccess({
   userId: string;
   courseId: string;
   lead: ReactNode;
+  /** The course's lessons the user picked at /free. */
+  opened?: { id: string; slug: string; title: string }[];
 }) {
   const order = await openOrder(userId, courseId);
   return (
     <AreaPage title={title} lead={lead}>
-      <p className="text-lg leading-relaxed">אין לך כרגע גישה לקורס הזה.</p>
+      {opened.length ? (
+        <>
+          <p className="text-lg leading-relaxed">השיעורים שבחרת בחינם מהקורס הזה:</p>
+          <ul className="mt-4 border-b-2 border-foreground">
+            {opened.map((l, i) => (
+              <li key={l.id} className={i === 0 ? "border-t-2 border-foreground" : "border-t border-line"}>
+                <Link href={`/learn/${slug}/${l.slug}`} className="flex min-h-11 py-4 text-lg font-semibold underline decoration-1 underline-offset-[0.2em] hover:decoration-2">
+                  {l.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-lg leading-relaxed">אין לך כרגע גישה לקורס הזה.</p>
+      )}
       <OpenOrderNotice order={order} />
       <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
         {/* No price: not on sale yet. An order under review: already paid, so no second purchase. */}
         {price && !order?.review ? <ButtonLink href={`/checkout/${slug}`}>לרכישה</ButtonLink> : null}
+        <ArrowLink href="/free">לבחירת שיעורים חינם</ArrowLink>
         <ArrowLink href={`/courses/${slug}`}>לעמוד הקורס</ArrowLink>
       </div>
       <PaidElsewhere />

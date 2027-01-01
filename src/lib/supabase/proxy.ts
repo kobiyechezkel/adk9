@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isGuardedPath, loginRedirectPath } from "@/lib/auth/guard";
+import { safeReturnTo } from "@/lib/auth/return-to";
 import { readSupabasePublicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
 
@@ -43,6 +44,14 @@ export async function updateSession(request: NextRequest) {
   if (guarded && !signedIn) {
     // No keys configured also lands here: guarded areas fail closed.
     const redirect = NextResponse.redirect(new URL(loginRedirectPath(request.nextUrl.pathname, request.nextUrl.search), request.url));
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  }
+
+  // "Start free" on the home page links to registration for everyone: whoever already has an account goes on.
+  if (signedIn && request.method === "GET" && request.nextUrl.pathname === "/register") {
+    const redirect = NextResponse.redirect(new URL(safeReturnTo(request.nextUrl.searchParams.get("next"), "/learn"), request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     redirect.headers.set("Cache-Control", "private, no-store");
     return redirect;

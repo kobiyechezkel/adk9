@@ -6,7 +6,7 @@ import { LessonPlayer } from "@/components/lesson-player";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { requireUser } from "@/lib/auth/session";
 import { isValidSlug, toParagraphs } from "@/lib/content";
-import { activeAccess, courseWithLessons, lessonContent } from "@/lib/learn";
+import { activeAccess, courseWithLessons, lessonContent, trialPicks } from "@/lib/learn";
 import { PREVIEW_TOKEN_TTL_SECONDS, signedPlaybackUrl } from "@/lib/mux";
 import { NoAccess } from "../../no-access";
 
@@ -28,15 +28,19 @@ async function LearnLesson({ params }: { params: Params }) {
   if (!isValidSlug(courseSlug) || !isValidSlug(lessonSlug)) notFound();
   const course = await courseWithLessons(courseSlug);
   // Looked up inside its own course, so a lesson slug from another course is not found.
-  const index = course?.lessons.findIndex((l) => l.slug === lessonSlug) ?? -1;
-  if (!course || index < 0) notFound();
-  const lesson = course.lessons[index];
+  const lesson = course?.lessons.find((l) => l.slug === lessonSlug);
+  if (!course || !lesson) notFound();
 
   const back = <ArrowLink href={`/learn/${course.slug}`}>{course.title}</ArrowLink>;
   // Checked before any private read: without access nothing private is fetched or signed.
   // The no-access page is titled with the course, so its back link goes to /learn rather than repeat the title.
+  let open = course.lessons;
   if (!(await activeAccess(user.id)).has(course.id)) {
-    return <NoAccess title={course.title} slug={course.slug} price={course.price_agorot} userId={user.id} courseId={course.id} lead={<ArrowLink href="/learn">הלמידה שלי</ArrowLink>} />;
+    const picks = await trialPicks(user.id);
+    open = course.lessons.filter((l) => picks.has(l.id));
+  }
+  if (!open.includes(lesson)) {
+    return <NoAccess opened={open} title={course.title} slug={course.slug} price={course.price_agorot} userId={user.id} courseId={course.id} lead={<ArrowLink href="/learn">הלמידה שלי</ArrowLink>} />;
   }
 
   const { body, files, playbackId } = await lessonContent(lesson.id);
@@ -51,8 +55,10 @@ async function LearnLesson({ params }: { params: Params }) {
       videoError = true;
     }
   }
-  const prev = course.lessons[index - 1];
-  const next = course.lessons[index + 1];
+  // Previous and next among the lessons this student can open.
+  const index = open.indexOf(lesson);
+  const prev = open[index - 1];
+  const next = open[index + 1];
 
   return (
     <AreaPage title={lesson.title} lead={back}>

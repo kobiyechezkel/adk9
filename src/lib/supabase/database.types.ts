@@ -437,6 +437,33 @@ export type Database = {
         }
         Relationships: []
       }
+      trial_picks: {
+        Row: {
+          created_at: string
+          lesson_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trial_picks_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       videos: {
         Row: {
           asset_id: string | null
@@ -527,6 +554,7 @@ export type Database = {
       }
       flag_order_malformed: { Args: { p_order_id: string }; Returns: boolean }
       mark_order_refunded: { Args: { p_order_id: string }; Returns: string }
+      pick_trial_lesson: { Args: { p_lesson_id: string }; Returns: number }
       set_order_low_profile: {
         Args: {
           p_low_profile_id: string

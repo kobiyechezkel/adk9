@@ -52,6 +52,23 @@ export async function getPublishedCourse(slug: string): Promise<PublicCourse | n
   return data;
 }
 
+/** Published courses that have published lessons, with the lessons in order: what a free trial can pick from. */
+export async function getTrialCourses() {
+  "use cache";
+  cacheTag("content");
+  const supabase = createSupabasePublicClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("courses")
+    .select("id, slug, title, lessons(id, slug, title)")
+    .order("sort_order")
+    .order("created_at")
+    .order("sort_order", { referencedTable: "lessons" })
+    .order("created_at", { referencedTable: "lessons" });
+  if (error) throw new Error(`catalog: trial courses read failed: ${error.message}`);
+  return data.filter((c) => c.lessons.length > 0);
+}
+
 export type ArticleCard = {
   slug: string;
   title: string;
