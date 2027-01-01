@@ -36,6 +36,7 @@ export default function Page({ searchParams }: { searchParams: SearchParams }) {
 type OrderRow = {
   status: "pending" | "paid" | "refunded";
   needs_review: boolean;
+  review_reasons: string[];
   cardcom_low_profile_id: string | null;
   document_number: string | null;
   course_title: string;
@@ -47,7 +48,7 @@ async function readOrder(orderId: string, userId: string): Promise<OrderRow | nu
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("status, needs_review, cardcom_low_profile_id, document_number, course_title, course:courses(slug)")
+    .select("status, needs_review, review_reasons, cardcom_low_profile_id, document_number, course_title, course:courses(slug)")
     .eq("id", orderId)
     .eq("user_id", userId)
     .maybeSingle();
