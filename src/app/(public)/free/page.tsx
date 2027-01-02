@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function FreePage() {
   return (
-    <AreaPage title="5 שיעורים חינם">
+    <AreaPage title="5 שיעורים חינם" doors>
       <p className="text-xl leading-relaxed">
         בוחרים 5 שיעורים ולומדים אותם בלי לשלם. אפשר לחלק אותם בין הקורסים איך שרוצים.
       </p>

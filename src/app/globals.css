@@ -66,9 +66,10 @@ blockquote {
   text-wrap: pretty;
 }
 
-/* The bar holds the free start where the page does (TabFringe free), and the door pair everywhere else. */
-html:has([data-free-start]) .sticky-pair,
-html:not(:has([data-free-start])) .sticky-free {
+/* The bar holds the free start where the page does (TabFringe free), and the door pair everywhere else.
+   Next keeps the last visited pages in the DOM under an inline display: none, so :has() must skip those. */
+html:has([data-free-start]:not([style*="display: none"], [style*="display: none"] *)) .sticky-pair,
+html:not(:has([data-free-start]:not([style*="display: none"], [style*="display: none"] *))) .sticky-free {
   display: none;
 }
 
@@ -79,7 +80,7 @@ html[data-drawer-open] .sticky-doors {
 }
 /* Task screens (auth sheets, signed-in areas) carry neither door pair: the bottom bar would cover the
    form's own action, and the header tabs would cover the admin menu. */
-html:has([data-no-sticky-doors]) :is(.sticky-doors, .header-doors) {
+html:has([data-no-sticky-doors]:not([style*="display: none"], [style*="display: none"] *)) :is(.sticky-doors, .header-doors) {
   display: none;
 }
 

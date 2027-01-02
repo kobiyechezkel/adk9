@@ -6,11 +6,15 @@ import { pickTrialLesson } from "./actions";
 
 const action = "inline-flex min-h-11 items-center font-bold text-brand underline decoration-2 underline-offset-[0.2em] aria-disabled:text-muted";
 
+/** A confirming press this soon after the last one is a double click or a held key, not consent. */
+const CONFIRM_AFTER_MS = 600;
+
 /** The end of a lesson row: a link once the lesson is open, else a pick that asks for a second press (it is permanent). */
 export function LessonPick({ lessonId, title, href, open }: { lessonId: string; title: string; href: string; open: boolean }) {
   const [armed, setArmed] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const lastPress = useRef(0);
   const picked = useRef(false);
   const link = useRef<HTMLAnchorElement>(null);
 
@@ -29,7 +33,10 @@ export function LessonPick({ lessonId, title, href, open }: { lessonId: string; 
 
   function press() {
     if (pending) return;
+    const sinceLast = Date.now() - lastPress.current;
+    lastPress.current = Date.now();
     if (!armed) return setArmed(true);
+    if (sinceLast < CONFIRM_AFTER_MS) return;
     setError("");
     startTransition(async () => {
       const result = await pickTrialLesson(lessonId).catch(() => ({ ok: false as const, message: "אין חיבור כרגע. נסו שוב." }));
