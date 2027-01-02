@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState, useTransition } from "react";
+import { useActionState, useId, useRef, useState, useTransition } from "react";
 import { Field, FieldError, FormMessage, SubmitButton, useFocusFirstInvalid } from "@/components/auth/form-parts";
 import type { AdminFormState } from "@/lib/auth/admin-action";
 import { grantAccess, revokeAccess } from "./actions";
@@ -75,15 +75,22 @@ export function GrantForm({ courses }: { courses: { id: string; title: string; s
   );
 }
 
+/** A confirming press this soon after the last one is a double click or a held key (same rule as /free). */
+const CONFIRM_AFTER_MS = 600;
+
 /** Ends one active grant now, after a second press to confirm. */
 export function RevokeButton({ id, label }: { id: string; label: string }) {
   const [armed, setArmed] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const lastPress = useRef(0);
 
   function press() {
     if (pending) return;
+    const sinceLast = Date.now() - lastPress.current;
+    lastPress.current = Date.now();
     if (!armed) return setArmed(true);
+    if (sinceLast < CONFIRM_AFTER_MS) return;
     setFailed(null);
     startTransition(async () => {
       const result = await revokeAccess(id).catch(() => ({ ok: false as const, message: "אין חיבור כרגע. נסו שוב." }));

@@ -70,7 +70,7 @@ An order marked "צריך בדיקה" is listed first, with its reasons:
 - **The course was not published when the payment arrived** (archived or set back to draft during the payment). The order is paid, but the student sees no lessons until the course is published again. Refund in Cardcom, then "סמן כהוחזר", or publish the course again.
 - **Cardcom reported the page paid, but without a transaction number or amount, or for another order.** The course did not open. Find the payment in Cardcom's dashboard by the order id shown on the row; if the money was taken, open the course by hand at `/admin/students` or refund it.
 
-When it is dealt with, press "סמן כטופל". The reasons stay on the order as history.
+When it is dealt with, press "סמן כטופל" and press again to confirm. The reasons stay on the order as history.
 
 An order that was still "pending" when it was flagged stays pending after "סמן כטופל", even if you opened the course by hand or refunded in Cardcom: it does not appear at the buyer's `/account/purchases`, the site records no refund on it, and the buyer's result page keeps saying the payment is being checked. Tell the buyer yourself what you did.
 

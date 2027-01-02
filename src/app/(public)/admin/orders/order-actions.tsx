@@ -1,24 +1,34 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { checkWithCardcom, markHandled, markRefunded, type OrderActionResult } from "./actions";
 
 const ACTIONS = {
   refund: { run: markRefunded, label: "סמן כהוחזר", busy: "מסמן…", confirm: true },
   check: { run: checkWithCardcom, label: "בדיקה מול Cardcom", busy: "בודק…", confirm: false },
-  handled: { run: markHandled, label: "סמן כטופל", busy: "מסמן…", confirm: false },
+  handled: { run: markHandled, label: "סמן כטופל", busy: "מסמן…", confirm: true },
 } as const;
 
-/** One order action. "Mark as refunded" asks for a second press, like revoking access at /admin/students. */
+/** A confirming press this soon after the last one is a double click or a held key (same rule as /free). */
+const CONFIRM_AFTER_MS = 600;
+
+/**
+ * One order action. "Mark as refunded" (ends the buyer's access) and "mark as handled" (lets the buyer
+ * pay again) can't be undone here, so they ask for a second press.
+ */
 export function OrderAction({ kind, orderId, label }: { kind: keyof typeof ACTIONS; orderId: string; label: string }) {
   const action = ACTIONS[kind];
   const [armed, setArmed] = useState(false);
   const [result, setResult] = useState<OrderActionResult | null>(null);
   const [pending, startTransition] = useTransition();
+  const lastPress = useRef(0);
 
   function press() {
     if (pending) return;
+    const sinceLast = Date.now() - lastPress.current;
+    lastPress.current = Date.now();
     if (action.confirm && !armed) return setArmed(true);
+    if (action.confirm && sinceLast < CONFIRM_AFTER_MS) return;
     setResult(null);
     startTransition(async () => {
       setResult(await action.run(orderId).catch(() => ({ ok: false as const, message: "אין חיבור כרגע. נסו שוב." })));
