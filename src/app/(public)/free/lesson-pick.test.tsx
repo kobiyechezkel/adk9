@@ -27,6 +27,16 @@ it("a double click or a held key only asks for confirmation, it never picks", as
   expect(screen.getByRole("button").textContent).toBe("ללחוץ שוב לאישור");
 });
 
+it("a held Enter key never confirms, however slow the key repeat", async () => {
+  await press();
+  vi.advanceTimersByTime(700);
+  const button = screen.getByRole("button");
+  // fireEvent returns false when the handler cancelled the default action (the click that Enter would fire).
+  expect(fireEvent.keyDown(button, { key: "Enter", repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(button, { key: "Enter", repeat: false })).toBe(true);
+  expect(pickTrialLesson).not.toHaveBeenCalled();
+});
+
 it("a separate second press picks the lesson", async () => {
   await press();
   vi.advanceTimersByTime(700);

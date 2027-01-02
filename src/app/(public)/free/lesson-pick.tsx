@@ -51,6 +51,10 @@ export function LessonPick({ lessonId, title, href, open }: { lessonId: string; 
       <button
         type="button"
         onClick={press}
+        // Enter clicks a button on every key repeat; a slow OS repeat would pass the time check, so only a fresh press counts.
+        onKeyDown={(e) => {
+          if (e.repeat && e.key === "Enter") e.preventDefault();
+        }}
         onBlur={() => setArmed(false)}
         aria-disabled={pending || undefined}
         aria-label={armed ? `לאשר את הבחירה: ${title}` : `לבחירת השיעור: ${title}`}
