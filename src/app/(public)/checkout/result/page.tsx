@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { AreaPage, AreaPending } from "@/components/area-page";
 import { ArrowLink } from "@/components/ui/arrow-link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { requireUser } from "@/lib/auth/session";
+import { courseWithLessons } from "@/lib/learn";
 import { UUID } from "@/lib/mux";
 import { confirmPayment, type ConfirmResult } from "@/lib/payments";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -78,6 +80,7 @@ async function Result({ searchParams }: { searchParams: SearchParams }) {
 
   const slug = order.course?.slug;
   const view = viewFor(order, result);
+  const lessons = view === "paid" && slug ? await paidLessons(slug) : [];
   const content: Record<ResultView, { title: string; body: ReactNode }> = {
     paid: {
       title: "התשלום התקבל",
@@ -87,7 +90,17 @@ async function Result({ searchParams }: { searchParams: SearchParams }) {
             הקורס <strong>{order.course_title}</strong> פתוח לך עכשיו.{" "}
             {order.document_number ? "חשבונית מס קבלה נשלחה לאימייל שלך." : "את החשבונית אנחנו עוד בודקים, והיא תישלח לאימייל שלך."}
           </Lines>
-          <Links>{slug ? <ArrowLink href={`/learn/${slug}`}>לצפייה בקורס</ArrowLink> : <ArrowLink href="/learn">הלמידה שלי</ArrowLink>}</Links>
+          {slug && lessons.length > 0 ? (
+            <div className="mt-8">
+              <p className="text-lg font-bold">{lessons.length === 1 ? "שיעור אחד מחכה לך" : `${lessons.length} שיעורים מחכים לך`}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-3">
+                <ButtonLink href={`/learn/${slug}/${lessons[0].slug}`}>להתחיל את השיעור הראשון</ButtonLink>
+                <ArrowLink href={`/learn/${slug}`}>לכל שיעורי הקורס</ArrowLink>
+              </div>
+            </div>
+          ) : (
+            <Links>{slug ? <ArrowLink href={`/learn/${slug}`}>לצפייה בקורס</ArrowLink> : <ArrowLink href="/learn">הלמידה שלי</ArrowLink>}</Links>
+          )}
         </>
       ),
     },
@@ -148,6 +161,16 @@ async function Result({ searchParams }: { searchParams: SearchParams }) {
       {body}
     </AreaPage>
   );
+}
+
+/** The course's published lessons in order; empty on a read error, so the success page still shows its plain link. */
+async function paidLessons(slug: string): Promise<{ slug: string }[]> {
+  try {
+    return (await courseWithLessons(slug))?.lessons ?? [];
+  } catch (error) {
+    console.error(JSON.stringify({ at: "checkout result lessons", slug, error: String(error) }));
+    return [];
+  }
 }
 
 function Lines({ children }: { children: ReactNode }) {
