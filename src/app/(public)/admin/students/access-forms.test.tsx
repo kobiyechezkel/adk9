@@ -27,6 +27,16 @@ it("a double click or a held key only asks for confirmation", async () => {
   expect(screen.getByRole("button").textContent).toBe("ללחוץ שוב לאישור");
 });
 
+it("a held Enter key never confirms, however slow the key repeat", async () => {
+  await press();
+  vi.advanceTimersByTime(700);
+  const button = screen.getByRole("button");
+  // false: the handler cancelled the click that Enter would fire. A fresh press still counts.
+  expect(fireEvent.keyDown(button, { key: "Enter", repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(button, { key: "Enter", repeat: false })).toBe(true);
+  expect(actions.revokeAccess).not.toHaveBeenCalled();
+});
+
 it("a separate second press revokes once", async () => {
   await press();
   vi.advanceTimersByTime(700);

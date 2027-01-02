@@ -104,6 +104,10 @@ export function RevokeButton({ id, label }: { id: string; label: string }) {
       <button
         type="button"
         onClick={press}
+        // Enter clicks a button on every key repeat; a slow OS repeat would pass the time check, so only a fresh press counts.
+        onKeyDown={(e) => {
+          if (e.repeat && e.key === "Enter") e.preventDefault();
+        }}
         onBlur={() => setArmed(false)}
         aria-disabled={pending || undefined}
         aria-label={armed ? `לאשר ביטול גישה: ${label}` : `ביטול גישה: ${label}`}
