@@ -19,32 +19,20 @@ Never commit the email. Never expose an endpoint that writes `profiles.role`. An
 
 Lesson videos are hosted on Mux (decision #22, design `docs/designs/lesson-video-pipeline.md`). The account is in Kobi's name.
 
-1. **Environments.** In the Mux dashboard create two environments, `development` and `production`. Local work and previews use development; only the live site uses production.
-2. **API token.** In each environment create an access token with **Mux Video: Read and Write**. Put its id and secret in `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET`.
+1. **Environment.** One environment is in use, for the live site, previews and local work. Mux labels it `development`; the label does not make it temporary.
+2. **API token.** Create an access token with **Mux Video: Read and Write**. Put its id and secret in `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET`.
 3. **Signing key.** Under Settings → Signing Keys create a key. Put its id in `MUX_SIGNING_KEY_ID`. Mux shows the private key base64-encoded:
    - decode it: `echo "<base64>" | base64 -d > mux.pem`;
    - if the file starts with `BEGIN RSA PRIVATE KEY` (PKCS#1), convert it: `openssl pkcs8 -topk8 -nocrypt -in mux.pem -out mux-pkcs8.pem`;
    - put the PKCS#8 PEM (or its base64) in `MUX_SIGNING_PRIVATE_KEY`. The app refuses a PKCS#1 key and prints the command above. Delete the local `.pem` files afterwards.
-4. **Webhook.** Once the site is deployed (#21), add a webhook to `<site>/api/webhooks/mux` in each environment and copy its signing secret into `MUX_WEBHOOK_SECRET`. Until then there is no live delivery: test the route locally with sample payloads signed with the development secret, and rely on the lesson page's refresh-on-load and the "רענון סטטוס" button for status.
+4. **Webhook.** Once the site is deployed (#21), add a webhook to `<site>/api/webhooks/mux` for each site address and copy its signing secret into `MUX_WEBHOOK_SECRET`. Until then there is no live delivery: test the route locally with sample payloads signed with the development secret, and rely on the lesson page's refresh-on-load and the "רענון סטטוס" button for status.
 5. **Billing alert.** Set a usage or billing alert at **$30/month**. Expected cost is about $2/month (#22); passing $30 means something is wrong or usage changed.
 6. **Testing from a phone.** Uploads are accepted only from the site's own origin. When testing from a phone on the local network or through a tunnel, set `MUX_UPLOAD_ORIGINS` to that exact origin (comma-separated for more than one), e.g. `http://192.168.1.5:3000`.
 7. **Masters.** Mux can't return the exact original file. Kobi keeps his own edited masters before uploading.
 
-## Switching to production Mux
+## Changing Mux keys
 
-Development rows point at development Mux assets, which production keys can't play. Before replacing the keys, delete the development data. First, in Dashboard › Storage › `lesson-files`, delete the `lessons/` folder: Supabase blocks deleting Storage objects with SQL, and a row removed first would leave its file behind. Then, as the database owner (SQL Editor), in this order:
-
-```sql
-update public.lessons set current_video_id = null;  -- 1. clear the pointer
-delete from public.videos;                           -- 2. videos
-delete from public.lesson_files;                     -- 3. file rows (their objects are already gone)
-delete from public.lesson_bodies;                    -- 4. lesson text
-delete from public.lessons;                          -- 5. lessons
--- 6. test orders and entitlements: run "Deleting test orders" (Payments section) first, then delete only the entitlements created for testing
-delete from public.courses;                          -- 7. courses
-```
-
-Check each count before running the next statement. The foreign keys stay `on delete restrict`, so a step run out of order fails instead of deleting more than intended. Then replace all `MUX_*` values with the production environment's and point the production webhook at the live site.
+The videos of the live courses are in the environment the current keys belong to. Keys of another environment or account can't play them, so changing keys stops every lesson video, for paying students too. Nothing requires a change today. If one is ever needed, first upload every lesson's video again from Kobi's masters, and never delete courses, lessons or videos to do it: they carry purchases and free picks.
 
 # Payments (Cardcom)
 
