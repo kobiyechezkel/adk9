@@ -39,7 +39,7 @@ export async function loadGrants(supabase: SupabaseClient<Database>, now: string
   const grants = () =>
     supabase
       .from("entitlements")
-      .select("id, user_id, course_id, kind, starts_at, ends_at, course:courses!entitlements_course_id_fkey(title)")
+      .select("id, user_id, course_id, kind, order_id, starts_at, ends_at, course:courses!entitlements_course_id_fkey(title)")
       .order("created_at", { ascending: false })
       .order("id");
 

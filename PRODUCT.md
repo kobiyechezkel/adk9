@@ -23,7 +23,7 @@ Alpha Dog (אלפא דוג) is the online home of Kobi, a dog trainer with 7 yea
 1. **Sell online training courses**: one-time purchases per course, plus monthly subscriptions (two chosen courses, or Pro for the full published catalog). Full launch: four courses (puppy, advanced, basic tricks, advanced tricks), up to 60 lessons, with quizzes.
 2. **Generate leads for private training** through the `/training-assessment` form, which reaches Kobi on WhatsApp.
 
-Because both goals are equal, the two primary actions, „לבדיקת התאמה לאילוף” and „לצפייה בקורסים”, stand side by side. Neither is subordinate to the other.
+Because both goals are equal, the two primary actions, „לבדיקת התאמה לאילוף” and „לצפייה בקורסים”, stand side by side. Neither is subordinate to the other. Since 2027-01-01 (Orel) the free trial is the first step offered to a new visitor: one "start now" tab to registration and the lesson picker, above the two doors on the home page. On mobile, the home page's bottom bar carries that one action, and the two doors stay in the hero, the closing sheet and every other page's bar.
 
 Success: a visitor with a problem dog takes one of the two actions; a student finishes lessons and comes back; Kobi publishes content and handles leads without a developer.
 

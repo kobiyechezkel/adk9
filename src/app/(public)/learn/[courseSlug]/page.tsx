@@ -6,7 +6,7 @@ import { AreaPage, AreaPending } from "@/components/area-page";
 import { ArrowLink } from "@/components/ui/arrow-link";
 import { requireUser } from "@/lib/auth/session";
 import { isValidSlug } from "@/lib/content";
-import { activeAccess, courseWithLessons } from "@/lib/learn";
+import { activeAccess, courseGroupUrl, courseWithLessons, trialPicks } from "@/lib/learn";
 import { NoAccess } from "../no-access";
 
 export const metadata: Metadata = { title: "קורס | הלמידה שלי", robots: { index: false } };
@@ -29,10 +29,22 @@ async function LearnCourse({ params }: { params: Params }) {
   if (!course) notFound();
 
   const back = <ArrowLink href="/learn">הלמידה שלי</ArrowLink>;
-  if (!(await activeAccess(user.id)).has(course.id)) return <NoAccess title={course.title} slug={course.slug} lead={back} />;
+  if (!(await activeAccess(user.id)).has(course.id)) {
+    const picks = await trialPicks(user.id);
+    const opened = course.lessons.filter((l) => picks.has(l.id));
+    return <NoAccess opened={opened} title={course.title} slug={course.slug} price={course.price_agorot} userId={user.id} courseId={course.id} lead={back} />;
+  }
+  const groupUrl = await courseGroupUrl(course.id);
 
   return (
     <AreaPage title={course.title} lead={back}>
+      {groupUrl && (
+        <p className="mb-6">
+          <a href={groupUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-brand underline decoration-2 underline-offset-[0.2em]">
+            לקבוצת הוואטסאפ של הקורס
+          </a>
+        </p>
+      )}
       {course.lessons.length ? (
         <ol className="border-b-2 border-foreground">
           {course.lessons.map((l, i) => (

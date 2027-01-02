@@ -393,6 +393,41 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
     }
   });
 
+  it("a free trial opens only the picked lessons, 5 at most, even when two picks race for the last place", async () => {
+    const extra = await service
+      .from("lessons")
+      .insert([1, 2, 3, 4, 5].map((n) => ({ course_id: course.published, slug: `trial-${n}`, title: `Trial ${n}`, status: "published" as const })))
+      .select("id");
+    if (extra.error) throw extra.error;
+    const more = extra.data.map((l) => l.id);
+    const pick = (who: "a" | "b", id: string) => clients[who].rpc("pick_trial_lesson", { p_lesson_id: id });
+    try {
+      // No direct way in, for a guest or around the function; drafts and bought courses are refused.
+      expect((await guest.rpc("pick_trial_lesson", { p_lesson_id: lesson.published })).error?.code).toBe(PERMISSION_DENIED);
+      expect((await clients.b.from("trial_picks").insert({ user_id: ids.b, lesson_id: lesson.published })).error?.code).toBe(PERMISSION_DENIED);
+      expect((await pick("b", lesson.draftInPublished)).error?.message).toContain("trial_lesson_unavailable");
+      expect((await pick("a", lesson.published)).error?.message).toContain("trial_already_open");
+
+      expect((await pick("b", more[0])).data).toBe(1);
+      expect((await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published)).data).toEqual([]);
+      expect((await pick("b", lesson.published)).data).toBe(2);
+      expect((await pick("b", lesson.published)).data).toBe(2); // again: nothing used
+      expect((await clients.b.from("lesson_bodies").select("lesson_id").eq("lesson_id", lesson.published)).data).toEqual([{ lesson_id: lesson.published }]);
+
+      expect((await pick("b", more[1])).data).toBe(3);
+      expect((await pick("b", more[2])).data).toBe(4);
+      const race = await Promise.all([pick("b", more[3]), pick("b", more[4])]);
+      expect(race.filter((r) => !r.error)).toHaveLength(1);
+      expect(race.find((r) => r.error)?.error?.message).toContain("trial_limit_reached");
+
+      expect((await clients.b.from("trial_picks").select("lesson_id")).data).toHaveLength(5);
+      expect((await clients.a.from("trial_picks").select("lesson_id")).data).toEqual([]);
+    } finally {
+      await service.from("trial_picks").delete().eq("user_id", ids.b);
+      await service.from("lessons").delete().in("id", more);
+    }
+  }, 60_000);
+
   it("guest and students cannot insert into the catalog or private tables", async () => {
     for (const [who, client] of Object.entries(readers())) {
       const inserts = await Promise.all([
@@ -588,5 +623,258 @@ describe.skipIf(!enabled)("RLS: catalog and private content", { timeout: 30_000 
       .from("lesson-files")
       .uploadToSignedUrl(path, signed.data!.token, new Blob(["x"], { type: "application/octet-stream" }));
     expect(up.error).not.toBeNull();
+  });
+});
+
+/**
+ * Orders and payments (docs/designs/sprint-7-payments-draft.md, step 17). Orders are written only by the
+ * database functions; the test plays Cardcom's part by calling the service_role functions directly.
+ * Terminals 900001 and 900002 are fake numbers that no real Cardcom terminal uses.
+ */
+describe.skipIf(!enabled)("RLS: orders and payments", { timeout: 30_000 }, () => {
+  const run = randomUUID().slice(0, 8);
+  const password = `Ord-${randomUUID()}`;
+  const ids = {} as Record<Who, string>;
+  const clients = {} as Record<Who, Client>;
+  let guest: Client;
+  let service: Client;
+  const course = {} as Record<"one" | "two" | "draft", string>;
+  const PRICE = { one: 9700, two: 5000 };
+  const T = 900001;
+  const T2 = 900002;
+  const PAGE = "https://secure.cardcom.solutions/p/rls-test";
+  let manualGrant: string;
+
+  async function insertCourse(row: Record<string, unknown>): Promise<string> {
+    const { data, error } = await service.from("courses").insert(row as never).select("id").single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  /** A pending order with a Cardcom page, as checkout leaves it, made through the service role. */
+  async function pendingOrder(who: Who, which: "one" | "two", terminal = T): Promise<{ id: string; lp: string }> {
+    const lp = `rls-${run}-${randomUUID().slice(0, 8)}`;
+    const { data, error } = await service
+      .from("orders")
+      .insert({
+        user_id: ids[who], course_id: course[which], course_title: `RLS ${which}`, amount_agorot: PRICE[which],
+        cardcom_terminal: terminal, cardcom_low_profile_id: lp, cardcom_page_url: PAGE, page_created_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return { id: data.id, lp };
+  }
+
+  function confirm(order: { id: string; lp: string }, over: Partial<{ lp: string; tx: string; amount: number; currency: string; doc: string }> = {}, amount = PRICE.one) {
+    return service.rpc("confirm_order_payment", {
+      p_order_id: order.id,
+      p_low_profile_id: over.lp ?? order.lp,
+      p_transaction_id: over.tx ?? `tx-${run}-${randomUUID().slice(0, 8)}`,
+      p_amount_agorot: over.amount ?? amount,
+      p_currency: over.currency ?? "ILS",
+      p_document_number: over.doc ?? "10001",
+      p_access_months: 24,
+    });
+  }
+
+  const readOrder = async (id: string) =>
+    (await service.from("orders").select("status, needs_review, review_reasons, cardcom_transaction_id").eq("id", id).single()).data!;
+
+  beforeAll(async () => {
+    service = createClient<Database>(url!, serviceKey!, noSession);
+    guest = createClient<Database>(url!, publishableKey!, noSession);
+
+    for (const who of ["a", "b", "admin"] as const) {
+      const { data, error } = await service.auth.admin.createUser({ email: `rls-orders-${run}-${who}@example.com`, password, email_confirm: true });
+      if (error || !data.user) throw error ?? new Error("createUser failed");
+      ids[who] = data.user.id;
+    }
+    const promoted = await service.from("profiles").update({ role: "admin" }).eq("id", ids.admin);
+    if (promoted.error) throw promoted.error;
+
+    course.one = await insertCourse({ slug: `rls-ord-${run}-one`, title: "RLS one", status: "published", price_agorot: PRICE.one, audience: "RLS test" });
+    course.two = await insertCourse({ slug: `rls-ord-${run}-two`, title: "RLS two", status: "published", price_agorot: PRICE.two, audience: "RLS test" });
+    course.draft = await insertCourse({ slug: `rls-ord-${run}-draft`, title: "RLS draft", price_agorot: 100 });
+
+    // Student a holds course two through a manual grant (no order), as /admin/students opens it.
+    const grant = await service
+      .from("entitlements")
+      .insert({ user_id: ids.a, kind: "purchase", course_id: course.two, source: "admin-grant:rls" })
+      .select("id")
+      .single();
+    if (grant.error) throw grant.error;
+    manualGrant = grant.data.id;
+
+    for (const who of ["a", "b", "admin"] as const) {
+      const client = createClient<Database>(url!, publishableKey!, noSession);
+      const { error } = await client.auth.signInWithPassword({ email: `rls-orders-${run}-${who}@example.com`, password });
+      if (error) throw error;
+      clients[who] = client;
+    }
+  }, 90_000);
+
+  afterAll(async () => {
+    const errors: unknown[] = [];
+    const step = async (p: PromiseLike<{ error: unknown }>) => {
+      const { error } = await p;
+      if (error) errors.push(error);
+    };
+    // The design's order: unpublish, then the orders' entitlements, the orders, the users, the courses.
+    await step(service.from("courses").update({ status: "draft" }).in("id", Object.values(course)));
+    const orders = await service.from("orders").select("id").in("user_id", Object.values(ids));
+    if (orders.error) errors.push(orders.error);
+    const orderIds = (orders.data ?? []).map((o) => o.id);
+    await step(service.from("entitlements").delete().in("order_id", orderIds));
+    await step(service.from("orders").delete().in("id", orderIds));
+    await Promise.all(Object.values(ids).map((id) => step(service.auth.admin.deleteUser(id))));
+    await step(service.from("courses").delete().in("id", Object.values(course))); // course_groups cascade
+    if (errors.length) throw new Error(`orders RLS cleanup left rows behind: ${JSON.stringify(errors)}`);
+  }, 90_000);
+
+  it("each student sees only their own orders, a guest none, the admin all", async () => {
+    const mine = await pendingOrder("a", "one");
+    const theirs = await pendingOrder("b", "one");
+    const both = [mine.id, theirs.id];
+
+    const a = await clients.a.from("orders").select("id").in("id", both);
+    expect(a.error).toBeNull();
+    expect(a.data).toEqual([{ id: mine.id }]);
+    const b = await clients.b.from("orders").select("id").eq("id", mine.id);
+    expect(b.data).toEqual([]);
+    const g = await guest.from("orders").select("id");
+    expect(g.error?.code).toBe(PERMISSION_DENIED);
+    const admin = await clients.admin.from("orders").select("id").in("id", both);
+    expect(admin.data).toHaveLength(2);
+  });
+
+  it("a student cannot write orders or call the service_role functions", async () => {
+    const order = await pendingOrder("a", "one");
+    const insert = await clients.a.from("orders").insert({
+      user_id: ids.a, course_id: course.one, course_title: "x", amount_agorot: 1, cardcom_terminal: T,
+    });
+    expect(insert.error?.code).toBe(PERMISSION_DENIED);
+    const update = await clients.a.from("orders").update({ amount_agorot: 1 }).eq("id", order.id);
+    expect(update.error?.code).toBe(PERMISSION_DENIED);
+
+    const calls = await Promise.all([
+      clients.a.rpc("confirm_order_payment", {
+        p_order_id: order.id, p_low_profile_id: order.lp, p_transaction_id: "x", p_amount_agorot: PRICE.one,
+        p_currency: "ILS", p_document_number: "1", p_access_months: 24,
+      }),
+      clients.a.rpc("claim_order_check", { p_order_id: order.id }),
+      clients.a.rpc("mark_order_refunded", { p_order_id: order.id }),
+      clients.a.rpc("clear_order_review", { p_order_id: order.id }),
+    ]);
+    for (const { error } of calls) expect(error?.code).toBe(PERMISSION_DENIED);
+    expect((await readOrder(order.id)).status).toBe("pending");
+  });
+
+  it("create_order takes the course's price, refuses a draft or an owned course, and reuses a fresh page", async () => {
+    const created = await clients.b.rpc("create_order", { p_course_id: course.one, p_terminal: T2 });
+    expect(created.error).toBeNull();
+    expect(created.data).toHaveLength(1);
+    const { id, page_url } = created.data![0];
+    expect(page_url).toBeNull();
+    const row = await service.from("orders").select("amount_agorot, course_title, status, user_id").eq("id", id).single();
+    expect(row.data).toEqual({ amount_agorot: PRICE.one, course_title: "RLS one", status: "pending", user_id: ids.b });
+
+    const draft = await clients.b.rpc("create_order", { p_course_id: course.draft, p_terminal: T2 });
+    expect(draft.error?.message).toContain("order_course_unavailable");
+    const owned = await clients.a.rpc("create_order", { p_course_id: course.two, p_terminal: T2 });
+    expect(owned.error?.message).toContain("order_already_has_access");
+
+    const badUrl = await clients.b.rpc("set_order_low_profile", { p_order_id: id, p_low_profile_id: `rls-${run}-page`, p_page_url: "https://evil.example/p" });
+    expect(badUrl.error?.message).toContain("order_bad_page_url");
+    const notOwner = await clients.a.rpc("set_order_low_profile", { p_order_id: id, p_low_profile_id: `rls-${run}-a`, p_page_url: PAGE });
+    expect(notOwner.error?.message).toContain("order_not_settable");
+    const set = await clients.b.rpc("set_order_low_profile", { p_order_id: id, p_low_profile_id: `rls-${run}-page`, p_page_url: PAGE });
+    expect(set.error).toBeNull();
+    // Set only once.
+    const again = await clients.b.rpc("set_order_low_profile", { p_order_id: id, p_low_profile_id: `rls-${run}-page2`, p_page_url: PAGE });
+    expect(again.error?.message).toContain("order_not_settable");
+
+    const reused = await clients.b.rpc("create_order", { p_course_id: course.one, p_terminal: T2 });
+    expect(reused.data).toEqual([{ id, page_url: PAGE }]);
+  });
+
+  it("claim_order_check lets one caller through, then refuses for 10 seconds", async () => {
+    const order = await pendingOrder("b", "one");
+    expect((await service.rpc("claim_order_check", { p_order_id: order.id })).data).toBe(true);
+    expect((await service.rpc("claim_order_check", { p_order_id: order.id })).data).toBe(false);
+  });
+
+  it("confirm_order_payment pays once, and a repeat opens no second entitlement", async () => {
+    const order = await pendingOrder("b", "one");
+    const tx = `tx-${run}-once`;
+    expect((await confirm(order, { tx })).data).toBe("paid");
+    expect((await confirm(order, { tx })).data).toBe("already_paid");
+    const rows = await service.from("entitlements").select("kind, course_id, source, ends_at").eq("order_id", order.id);
+    expect(rows.data).toHaveLength(1);
+    expect(rows.data![0]).toMatchObject({ kind: "purchase", course_id: course.one, source: "order" });
+    expect(await readOrder(order.id)).toMatchObject({ status: "paid", needs_review: false, cardcom_transaction_id: tx });
+  });
+
+  it("a transaction id is one order per terminal: a reuse is a conflict, another terminal is fine", async () => {
+    const tx = `tx-${run}-shared`;
+    expect((await confirm(await pendingOrder("b", "one"), { tx })).data).toBe("paid");
+
+    const reuse = await pendingOrder("b", "two");
+    expect((await confirm(reuse, { tx }, PRICE.two)).data).toBe("conflict");
+    expect(await readOrder(reuse.id)).toMatchObject({ status: "pending", needs_review: true, review_reasons: ["transaction_reused"] });
+    expect((await service.from("entitlements").select("id").eq("order_id", reuse.id)).data).toEqual([]);
+
+    const otherTerminal = await pendingOrder("b", "two", T2);
+    expect((await confirm(otherTerminal, { tx }, PRICE.two)).data).toBe("paid");
+  });
+
+  it("a wrong amount, currency or LowProfileId leaves the order pending and flagged", async () => {
+    const order = await pendingOrder("b", "one");
+    expect((await confirm(order, { amount: PRICE.one - 1 })).data).toBe("mismatch");
+    expect((await confirm(order, { currency: "USD" })).data).toBe("mismatch");
+    expect((await confirm(order, { lp: "someone-else" })).data).toBe("mismatch");
+    expect(await readOrder(order.id)).toMatchObject({ status: "pending", needs_review: true, review_reasons: ["mismatch"] });
+    expect((await service.from("entitlements").select("id").eq("order_id", order.id)).data).toEqual([]);
+  });
+
+  it("a payment for a course already held through a manual grant is paid and flagged, as is a missing document", async () => {
+    const order = await pendingOrder("a", "two");
+    expect((await confirm(order, { doc: " " }, PRICE.two)).data).toBe("paid");
+    const row = await readOrder(order.id);
+    expect(row.status).toBe("paid");
+    expect(row.needs_review).toBe(true);
+    expect([...row.review_reasons].sort()).toEqual(["duplicate_purchase", "no_document"]);
+  });
+
+  it("mark_order_refunded ends only that order's entitlement, once; a refunded order stays refunded", async () => {
+    const order = await pendingOrder("a", "two");
+    expect((await confirm(order, {}, PRICE.two)).data).toBe("paid");
+    expect((await service.rpc("mark_order_refunded", { p_order_id: order.id })).data).toBe("refunded");
+
+    const own = await service.from("entitlements").select("ends_at").eq("order_id", order.id).single();
+    expect(Date.parse(own.data!.ends_at!)).toBeLessThanOrEqual(Date.now() + 5_000);
+    const grant = await service.from("entitlements").select("ends_at").eq("id", manualGrant).single();
+    expect(grant.data!.ends_at).toBeNull();
+
+    expect((await service.rpc("mark_order_refunded", { p_order_id: order.id })).data).toBe("not_paid");
+    expect((await confirm(order, {}, PRICE.two)).data).toBe("refunded");
+    expect((await readOrder(order.id)).status).toBe("refunded");
+  });
+
+  it("course_groups is readable only with access to the course", async () => {
+    const link = `https://chat.whatsapp.com/rls-${run}`;
+    // By now b holds course one (paid above) and a only has pending orders for it.
+    const added = await service.from("course_groups").insert({ course_id: course.one, whatsapp_url: link });
+    if (added.error) throw added.error;
+
+    const withAccess = await clients.b.from("course_groups").select("whatsapp_url").eq("course_id", course.one);
+    expect(withAccess.data).toEqual([{ whatsapp_url: link }]);
+    const without = await clients.a.from("course_groups").select("whatsapp_url").eq("course_id", course.one);
+    expect(without.error).toBeNull();
+    expect(without.data).toEqual([]);
+    const g = await guest.from("course_groups").select("whatsapp_url");
+    expect(g.error?.code).toBe(PERMISSION_DENIED);
+    const admin = await clients.admin.from("course_groups").select("whatsapp_url").eq("course_id", course.one);
+    expect(admin.data).toEqual([{ whatsapp_url: link }]);
   });
 });

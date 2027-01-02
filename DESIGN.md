@@ -198,6 +198,7 @@ The primary action. It hangs from a perforated fringe and always appears in a pa
 - **Shape:** bottom corners only (3px). The tab hangs below a 12px gap under the perforation, and paired tabs sit 8px apart.
 - **Logo red tone (on a sheet):** logo red fill with white bold label, at least 72px tall, with equal flex widths. From sm a 24px line icon sits before the label (a clipboard with a check, or a screen with a play mark).
 - **Paper tone (directly on the wall):** white fill with logo red label, used in the sticky bottom bar at 56px tall.
+- **Free start (home page hero and closing sheet, Orel 2027-01-01):** `<TabFringe free>` puts one full-width logo red tab, „להתחיל עכשיו עם 5 שיעורים חינם”, above the two doors, which print there as an equal outlined pair (2px logo red border, red label, 56px tall). Everywhere else the filled pair stays. On mobile the sticky bottom bar on that page carries the free start alone, so the first screen always offers it.
 - **Hover:** the fill darkens. With a fine pointer, the tab tilts 1.2deg from its top corner and drops 1px. Odd and even tabs tilt in mirrored directions.
 - **Pressed:** the tab peels, rotating 4deg and dropping 4px, with the peeled-tab shadow (260ms, cubic-bezier(0.16, 1, 0.3, 1)). Under reduced motion there is no transform and no transition.
 
@@ -282,7 +283,9 @@ Courses and lessons are edited on Area Pages. Every new part reuses the Video Pa
 An extension of the notice board; no new tokens.
 - **`/courses`:** paper section, Karantina title and one muted line, Course Notice rows (7 columns) and the 2px ink "בכל קורס" box (4 columns from column 9), as in the home courses section. Empty state: one muted line between 2px ink rules.
 - **Course page** (`CourseView`, `/courses/[courseSlug]`): a wall band holding the course as one taped sheet (7 columns): the hook band, a Karantina title, the bold price · lesson-count line, the description in Assistant at 62ch, then a perforated fringe with the trial and purchase pair. Beside it, the "בכל קורס" checklist on a half-sheet tilted 1deg (5 columns). Below on paper, "השיעורים בקורס" as numbered rows between 2px ink rules with hairlines between rows, then a "לכל הקורסים" arrow link.
-- **Placeholder tabs:** until trial (Sprint 6) and purchase (Sprint 7) are live, the pair prints at full tab size in paper shade with muted bold labels, no logo red (logo red means "press here"), and not focusable, with a muted note above the perforation.
+- **Placeholder tabs:** in the admin preview, and for the purchase of a course without a price, a tab prints at full tab size in paper shade with muted bold labels, no logo red (logo red means "press here"), and not focusable, with a muted note above the perforation.
+- **Live purchase tab (Sprint 7):** on the public course page, when the course has a price, the purchase tab becomes a real link to `/checkout/[courseSlug]`, filled in logo red with white bold "לרכישה" (hover: brand hover), at the same tab size and bottom-only rounding. The trial tab is a live outlined link to `/free` on every public course page. The admin preview keeps both tabs printed.
+- **No-access screen (`/learn/[courseSlug]`, Sprint 7):** one line "אין לך כרגע גישה לקורס הזה.", then a primary "לרכישה" button (only when the course has a price) beside a "לעמוד הקורס" arrow link. A student with access sees "לקבוצת הוואטסאפ של הקורס" as a red text link above the lessons when the course has a group.
 - **Home:** the hero course notice shows the first published course and is hidden when none is published; the "לכל הקורסים" link next to the courses section hides while the list is empty.
 
 ### Articles (Sprint 4, checkpoint d)

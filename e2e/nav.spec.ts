@@ -35,6 +35,10 @@ test("both primary actions are reachable with the menu closed", async ({ page })
     const bar = page.getByTestId("sticky-doors");
     // The letter from Kobi has no tab fringe of its own, so the bar must show there.
     await page.locator("#about-title").scrollIntoViewIfNeeded();
+    await expect(bar.getByRole("link", { name: "להתחיל עכשיו עם 5 שיעורים חינם" })).toBeInViewport();
+    await expect(bar.getByRole("link")).toHaveCount(1);
+    // Every other page keeps the two doors in the bar.
+    await page.goto("/courses");
     await expect(bar.getByRole("link", { name: "לבדיקת התאמה לאילוף" })).toBeInViewport();
     await expect(bar.getByRole("link", { name: "לצפייה בקורסים" })).toBeInViewport();
   }

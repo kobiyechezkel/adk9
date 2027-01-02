@@ -102,13 +102,16 @@ describe("grantAccess", () => {
 });
 
 describe("revokeAccess", () => {
-  const purchase = { data: { user_id: "user-1", course_id: COURSE, kind: "purchase" } };
+  const purchase = { data: { user_id: "user-1", course_id: COURSE, kind: "purchase", order_id: null } };
   const filters = () => db.calls[1].ops.filter(([op]) => op === "eq").map(([, args]) => args);
+  const nullFilters = () => db.calls[1].ops.filter(([op]) => op === "is").map(([, args]) => args);
 
   it("ends every active purchase of that course for the student, and keeps the rows", async () => {
     db.queue("entitlements", purchase, { data: [{ id: GRANT }, { id: "duplicate" }] });
     expect(await revokeAccess(GRANT)).toEqual({ ok: true });
     expect(filters()).toEqual([["user_id", "user-1"], ["course_id", COURSE], ["kind", "purchase"]]);
+    // Manual grants only: a paid purchase of the same course stays open.
+    expect(nullFilters()).toEqual([["order_id", null]]);
     expect(db.writes("entitlements", "update")).toEqual([{ ends_at: expect.any(String) }]);
     expect(db.writes("entitlements", "delete")).toEqual([]);
   });
@@ -124,6 +127,13 @@ describe("revokeAccess", () => {
     expect((await revokeAccess(GRANT)).ok).toBe(false);
     expect((await revokeAccess(GRANT)).ok).toBe(false);
     expect(db.writes("entitlements", "update")).toEqual([]);
+  });
+
+  it("refuses a paid purchase and changes nothing", async () => {
+    db.queue("entitlements", { data: { user_id: "user-1", course_id: COURSE, kind: "purchase", order_id: "order-1" } });
+    expect(await revokeAccess(GRANT)).toEqual({ ok: false, message: "זו רכישה. ביטול דרך רכישות." });
+    expect(db.writes("entitlements", "update")).toEqual([]);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("says so when the grant had already ended", async () => {

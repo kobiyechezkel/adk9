@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { coursesCta, primaryCta, type NavLink } from "@/config/site";
+import { coursesCta, primaryCta, startFreeCta, type NavLink } from "@/config/site";
 
 /**
  * Notice-board primitives: a printed sheet pinned to the wall, its strip of tape,
@@ -45,14 +45,15 @@ export function Tape({ className = "" }: { className?: string }) {
   );
 }
 
-type TabKind = "assessment" | "courses";
+type TabKind = "assessment" | "courses" | "free";
 
 const tabLinks: Record<TabKind, NavLink> = {
   assessment: primaryCta,
   courses: coursesCta,
+  free: startFreeCta,
 };
 
-/** A single tear-off tab. Both kinds share one size and one fill: equal doors. */
+/** A single tear-off tab. The two doors always share one size and one fill. */
 export function TearTab({
   kind,
   className = "",
@@ -62,15 +63,17 @@ export function TearTab({
   kind: TabKind;
   className?: string;
   testId?: string;
-  /** bordeaux: on a paper sheet. paper: straight on the wall, where a bordeaux fill would sink. */
-  tone?: "bordeaux" | "paper";
+  /** bordeaux: on a paper sheet. paper: straight on the wall, where a bordeaux fill would sink. outline: a door under the free start. */
+  tone?: "bordeaux" | "paper" | "outline";
 }) {
   const link = tabLinks[kind];
   const toneClass =
     tone === "paper"
       ? // Paper on the wall: ink focus ring drawn inset, where it contrasts and can't be clipped.
         "bg-background text-brand hover:bg-surface [--focus-offset:-5px] [--focus-ring:var(--color-focus)]"
-      : "bg-brand text-brand-contrast hover:bg-brand-hover";
+      : tone === "outline"
+        ? "border-2 border-brand text-brand hover:bg-surface"
+        : "bg-brand text-brand-contrast hover:bg-brand-hover";
   return (
     <Link
       href={link.href}
@@ -83,8 +86,24 @@ export function TearTab({
   );
 }
 
-/** The perforated fringe at the foot of a sheet holding both tabs side by side. */
-export function TabFringe({ id, className = "" }: { id?: string; className?: string }) {
+/**
+ * The perforated fringe at the foot of a sheet holding both tabs side by side. `free` puts the free start
+ * above them as the one filled tab, and prints the two doors as an equal outlined pair.
+ */
+export function TabFringe({ id, className = "", free = false }: { id?: string; className?: string; free?: boolean }) {
+  if (free) {
+    return (
+      <div id={id} data-tab-fringe="" data-free-start="" className={`perforation space-y-2 pt-3 ${className}`}>
+        <div className="flex">
+          <TearTab kind="free" />
+        </div>
+        <div className="flex gap-2">
+          <TearTab kind="assessment" tone="outline" className="min-h-14" />
+          <TearTab kind="courses" tone="outline" className="min-h-14" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div id={id} data-tab-fringe="" className={`perforation flex gap-2 pt-3 ${className}`}>
       <TearTab kind="assessment" />

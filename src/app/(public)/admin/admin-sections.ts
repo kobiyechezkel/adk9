@@ -4,7 +4,7 @@ export type AdminSection = { href: string; label: string; soon?: string; hint?: 
 export const adminSections: AdminSection[] = [
   { href: "/admin/leads", label: "פניות", soon: "כאן יופיעו הפניות מטופס בדיקת ההתאמה לאילוף, עם פרטי הכלב ומצב הטיפול." },
   { href: "/admin/courses", label: "קורסים", hint: "יצירה, עריכה ופרסום של קורסים ושיעורים" },
-  { href: "/admin/students", label: "תלמידים", hint: "פתיחת קורס לתלמיד אחרי תשלום, וביטול גישה" },
-  { href: "/admin/orders", label: "רכישות", soon: "כאן יופיעו הרכישות, הסכומים והמסמכים שנשלחו ללקוחות." },
+  { href: "/admin/students", label: "תלמידים", hint: "פתיחת קורס ידנית לתלמיד, וביטול גישה" },
+  { href: "/admin/orders", label: "רכישות", hint: "הזמנות, תשלומים שצריכים בדיקה, וסימון החזר כספי" },
   { href: "/admin/articles", label: "מאמרים", hint: "כתיבה, עריכה ופרסום של מאמרים" },
 ];

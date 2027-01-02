@@ -31,6 +31,8 @@ export type NavOptions = {
 /** Primary call to action, shown in the header, hero and closing band. */
 export const primaryCta: NavLink = { label: "לבדיקת התאמה לאילוף", href: "/training-assessment" };
 export const coursesCta: NavLink = { label: "לצפייה בקורסים", href: "/courses" };
+/** The free trial: register, then pick lessons at /free. The proxy sends a signed-in visitor straight to /free. */
+export const startFreeCta: NavLink = { label: "להתחיל עכשיו עם 5 שיעורים חינם", href: "/register?next=%2Ffree" };
 
 export const authLinks = {
   register: { label: "הרשמה", href: "/register" },

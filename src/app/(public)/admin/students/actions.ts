@@ -81,8 +81,8 @@ export async function grantAccess(_prev: AdminFormState, formData: FormData): Pr
 }
 
 /**
- * Ends the student's access to the grant's course now: every active purchase of that course, so a duplicate
- * can't keep it open. A row that is not a course purchase ends alone. Rows stay, so the history is kept.
+ * Ends the student's access to the grant's course now: every active manual purchase of that course, so a duplicate
+ * can't keep it open. Paid purchases (rows with an order) are never ended here. A row that is not a course purchase ends alone. Rows stay, so the history is kept.
  */
 export async function revokeAccess(id: string): Promise<{ ok: true } | Fail> {
   if ((await getCurrentUser())?.role !== "admin") return NOT_ALLOWED;
@@ -90,7 +90,7 @@ export async function revokeAccess(id: string): Promise<{ ok: true } | Fail> {
   const service = createSupabaseAdminClient();
   const { data: grant, error: readError } = await service
     .from("entitlements")
-    .select("user_id, course_id, kind")
+    .select("user_id, course_id, kind, order_id")
     .eq("id", id)
     .maybeSingle();
   if (readError) {
@@ -98,6 +98,8 @@ export async function revokeAccess(id: string): Promise<{ ok: true } | Fail> {
     return { ok: false, message: SAVE_FAILED };
   }
   if (!grant) return { ok: false, message: "הגישה לא נמצאה" };
+  // A paid purchase ends only through "mark as refunded" at /admin/orders, which records it on the order.
+  if (grant.order_id) return { ok: false, message: "זו רכישה. ביטול דרך רכישות." };
 
   const now = new Date().toISOString();
   const active = service
@@ -107,7 +109,7 @@ export async function revokeAccess(id: string): Promise<{ ok: true } | Fail> {
     .or(`ends_at.is.null,ends_at.gt.${now}`);
   const { data, error } = await (
     grant.kind === "purchase" && grant.course_id
-      ? active.eq("user_id", grant.user_id).eq("course_id", grant.course_id).eq("kind", "purchase")
+      ? active.eq("user_id", grant.user_id).eq("course_id", grant.course_id).eq("kind", "purchase").is("order_id", null)
       : active.eq("id", id)
   ).select("id");
   if (error) {

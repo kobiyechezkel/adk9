@@ -24,6 +24,42 @@ export async function activeAccess(userId: string): Promise<Map<string, string |
   return mergeAccess(data);
 }
 
+/** Free lessons per account, across all courses. The database enforces the same number (pick_trial_lesson). */
+export const TRIAL_LESSONS = 5;
+
+/** Ids of the lessons the user opened with the free trial. */
+export async function trialPicks(userId: string): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  // RLS lets an admin read every student's rows, hence the filter.
+  const { data, error } = await supabase.from("trial_picks").select("lesson_id").eq("user_id", userId);
+  if (error) throw new Error(`learn: trial picks read failed: ${error.message}`);
+  return new Set(data.map((p) => p.lesson_id));
+}
+
+/**
+ * The user's own unsettled order for a course that may already be paid: one under review, or a pending one
+ * whose Cardcom page is under 48 hours old (Cardcom's webhook retries last about a day). Shown instead of
+ * a bare "buy" button, so a buyer waiting for confirmation is not led to pay twice.
+ */
+export async function openOrder(userId: string, courseId: string): Promise<{ id: string; review: boolean } | null> {
+  const supabase = await createSupabaseServerClient();
+  const since = new Date(Date.now() - 48 * 3_600_000).toISOString();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, needs_review")
+    .eq("user_id", userId) // RLS lets an admin read every order
+    .eq("course_id", courseId)
+    .eq("status", "pending")
+    // A handled review (reasons kept, flag cleared) is neither open nor blocking.
+    .or(`needs_review.eq.true,and(page_created_at.gt.${since},review_reasons.eq.{})`)
+    .order("needs_review", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`learn: open order read failed: ${error.message}`);
+  return data && { id: data.id, review: data.needs_review };
+}
+
 /** Several rows for one course: the latest end wins, and no end beats any date. */
 export function mergeAccess(rows: { course_id: string | null; ends_at: string | null }[]): Map<string, string | null> {
   const access = new Map<string, string | null>();
@@ -43,7 +79,7 @@ export async function courseWithLessons(slug: string) {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("courses")
-    .select("id, slug, title, lessons:lessons!lessons_course_id_fkey(id, slug, title, sort_order)")
+    .select("id, slug, title, price_agorot, lessons:lessons!lessons_course_id_fkey(id, slug, title, sort_order)")
     .eq("slug", slug)
     .eq("status", "published")
     .eq("lessons.status", "published")
@@ -51,6 +87,15 @@ export async function courseWithLessons(slug: string) {
     .maybeSingle();
   if (error) throw new Error(`learn: course read failed: ${error.message}`);
   return data;
+}
+
+/** The course's WhatsApp group link, for a user with access (RLS); null without access, without a group or on a read error. */
+export async function courseGroupUrl(courseId: string): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("course_groups").select("whatsapp_url").eq("course_id", courseId).maybeSingle();
+  // The link is extra: a failed read hides it instead of breaking the course page.
+  if (error) console.error(JSON.stringify({ at: "courseGroupUrl", id: courseId, error: error.message }));
+  return data?.whatsapp_url ?? null;
 }
 
 /** The lesson's private parts. Empty for a user without access (RLS), never an error. */

@@ -42,6 +42,7 @@ async function Account() {
           </button>
         </form>
         {user.role === "admin" ? <ArrowLink href="/admin">לניהול האתר</ArrowLink> : <ArrowLink href="/learn">הלמידה שלי</ArrowLink>}
+        <ArrowLink href="/account/purchases">הרכישות שלי</ArrowLink>
       </div>
     </>
   );
